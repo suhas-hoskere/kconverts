@@ -11,37 +11,34 @@ class ToolCardWidget(QFrame):
         self.tool_id = tool_id
         self.setProperty("class", "tool-card")
         self.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
-        self.setFixedSize(260, 160)
+        self.setMinimumSize(240, 130)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(16, 16, 16, 16)
+        layout.setContentsMargins(18, 16, 18, 16)
         layout.setSpacing(8)
 
         # Top row: Icon and Category badge
         top_layout = QHBoxLayout()
         icon_label = QLabel(icon)
-        icon_label.setStyleSheet("font-size: 28px; background: transparent;")
+        icon_label.setStyleSheet("font-size: 24px; background: transparent;")
         top_layout.addWidget(icon_label)
 
         top_layout.addStretch()
 
         cat_badge = QLabel(category.upper())
-        cat_badge.setStyleSheet(
-            "background-color: #334155; color: #94A3B8; font-size: 10px; "
-            "font-weight: 700; padding: 2px 8px; border-radius: 4px;"
-        )
+        cat_badge.setProperty("class", "tool-badge")
         top_layout.addWidget(cat_badge)
         layout.addLayout(top_layout)
 
         # Title
         title_label = QLabel(title)
-        title_label.setStyleSheet("font-size: 15px; font-weight: 700; color: #F8FAFC; background: transparent;")
+        title_label.setProperty("class", "tool-title")
         layout.addWidget(title_label)
 
         # Description
         desc_label = QLabel(description)
+        desc_label.setProperty("class", "tool-desc")
         desc_label.setWordWrap(True)
-        desc_label.setStyleSheet("font-size: 12px; color: #94A3B8; background: transparent; line-height: 14px;")
         layout.addWidget(desc_label)
 
         layout.addStretch()

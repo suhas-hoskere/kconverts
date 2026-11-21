@@ -18,27 +18,28 @@ class DropZoneWidget(QFrame):
     ):
         super().__init__(parent)
         self.setObjectName("DropZone")
+        self.setProperty("class", "drop-zone")
         self.setAcceptDrops(True)
         self.file_filter = file_filter
         self.allow_multiple = allow_multiple
 
         layout = QVBoxLayout(self)
         layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.setContentsMargins(40, 40, 40, 40)
-        layout.setSpacing(12)
+        layout.setContentsMargins(32, 28, 32, 28)
+        layout.setSpacing(10)
 
         icon_label = QLabel("📥")
-        icon_label.setStyleSheet("font-size: 40px; background: transparent;")
+        icon_label.setStyleSheet("font-size: 32px; background: transparent;")
         icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(icon_label)
 
         self.title_label = QLabel(title)
-        self.title_label.setStyleSheet("font-size: 16px; font-weight: 600; color: #F8FAFC; background: transparent;")
+        self.title_label.setProperty("class", "tool-title")
         self.title_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(self.title_label)
 
         sub_label = QLabel(subtitle)
-        sub_label.setStyleSheet("font-size: 13px; color: #94A3B8; background: transparent;")
+        sub_label.setProperty("class", "tool-desc")
         sub_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(sub_label)
 
