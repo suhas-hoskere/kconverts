@@ -297,3 +297,52 @@ def pdf_to_text(
         doc.close()
 
     return txt_path
+
+
+def extract_images_from_pdf(
+    pdf_path: str,
+    output_dir: str,
+    progress_callback: Optional[Callable[[int, int, str], None]] = None
+) -> List[str]:
+    """
+    Extract all raw embedded images from PDF without re-rendering or losing quality.
+    """
+    if not os.path.exists(pdf_path):
+        raise FileNotFoundError(f"PDF not found: {pdf_path}")
+
+    os.makedirs(output_dir, exist_ok=True)
+    base_name = os.path.splitext(os.path.basename(pdf_path))[0]
+    extracted = []
+
+    doc = pymupdf.open(pdf_path)
+    total_pages = len(doc)
+    processed_xrefs = set()
+    img_counter = 1
+
+    try:
+        for p_idx in range(total_pages):
+            if progress_callback:
+                progress_callback(p_idx + 1, total_pages, f"Scanning page {p_idx + 1} for embedded images...")
+            page = doc[p_idx]
+            image_list = page.get_images(full=True)
+            for img_info in image_list:
+                xref = img_info[0]
+                if xref in processed_xrefs:
+                    continue
+                processed_xrefs.add(xref)
+
+                try:
+                    base_image = doc.extract_image(xref)
+                    image_bytes = base_image["image"]
+                    ext = base_image.get("ext", "png")
+                    out_name = os.path.join(output_dir, f"{base_name}_img_{img_counter:03d}.{ext}")
+                    with open(out_name, "wb") as f:
+                        f.write(image_bytes)
+                    extracted.append(out_name)
+                    img_counter += 1
+                except Exception:
+                    pass
+    finally:
+        doc.close()
+
+    return extracted

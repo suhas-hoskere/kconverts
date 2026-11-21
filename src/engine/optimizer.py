@@ -114,7 +114,7 @@ def repair_pdf(
         progress_callback(7, 10, "Cleaning corrupt objects and re-indexing streams...")
 
     os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
-    doc.save(output_path, garbage=4, deflate=True, clean=True, linear=True)
+    doc.save(output_path, garbage=4, deflate=True, clean=True)
     doc.close()
 
     if progress_callback:

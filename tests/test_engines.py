@@ -7,10 +7,10 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 
 import pymupdf
 from src.engine.organizer import merge_pdfs, split_pdf, rotate_pdf, organize_pages, get_pdf_page_count
-from src.engine.converter import pdf_to_docx, docx_to_pdf, pdf_to_excel, pdf_to_images, images_to_pdf, pdf_to_text
-from src.engine.optimizer import compress_pdf
+from src.engine.converter import pdf_to_docx, docx_to_pdf, pdf_to_excel, pdf_to_images, images_to_pdf, pdf_to_text, extract_images_from_pdf
+from src.engine.optimizer import compress_pdf, repair_pdf
 from src.engine.security import protect_pdf, unlock_pdf, is_pdf_encrypted
-from src.engine.editor import add_watermark, add_page_numbers
+from src.engine.editor import add_watermark, add_page_numbers, get_pdf_metadata, set_pdf_metadata
 
 
 def create_sample_pdf(path: str, pages: int = 3):
@@ -136,8 +136,41 @@ def run_all_tests():
     assert os.path.exists(comp_out)
     print("[PASS] Compress PDF (Stream optimization complete)")
 
+    # 15. Repair PDF
+    repair_out = os.path.join(test_dir, "repaired.pdf")
+    repair_pdf(pdf_sample, repair_out)
+    assert os.path.exists(repair_out)
+    assert get_pdf_page_count(repair_out) == 4
+    print("[PASS] Repair PDF (XREF rebuild and stream sanitization)")
+
+    # 16. Metadata Editing
+    meta_out = os.path.join(test_dir, "meta_updated.pdf")
+    test_meta = {"title": "FileHub Verified", "author": "DeepMind Agent", "subject": "Test Suite"}
+    set_pdf_metadata(pdf_sample, meta_out, test_meta)
+    read_meta = get_pdf_metadata(meta_out)
+    assert read_meta.get("title") == "FileHub Verified"
+    assert read_meta.get("author") == "DeepMind Agent"
+    print("[PASS] PDF Metadata (Properties read & write verification)")
+
+    # 17. Extract Embedded Images
+    extract_dir = os.path.join(test_dir, "extracted_imgs")
+    # First inject an image into sample PDF so there is an embedded image to extract
+    sample_doc = pymupdf.open(pdf_sample)
+    page0 = sample_doc[0]
+    # Insert a small pixmap image
+    pix = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 100, 100), 1)
+    page0.insert_image(pymupdf.Rect(50, 400, 150, 500), pixmap=pix)
+    img_pdf = os.path.join(test_dir, "sample_with_img.pdf")
+    sample_doc.save(img_pdf)
+    sample_doc.close()
+
+    extracted = extract_images_from_pdf(img_pdf, extract_dir)
+    assert len(extracted) >= 1
+    assert os.path.exists(extracted[0])
+    print(f"[PASS] Extract Embedded Images ({len(extracted)} raw images extracted)")
+
     print("\n==========================================")
-    print(" ALL 14 CORE ENGINE SUITE TESTS PASSED! ")
+    print(" ALL 17 CORE ENGINE SUITE TESTS PASSED! ")
     print("==========================================")
 
 

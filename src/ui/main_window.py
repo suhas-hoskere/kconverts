@@ -10,10 +10,11 @@ from PyQt6.QtCore import Qt
 from src.ui.theme import MODERN_DARK_THEME
 from src.ui.components.tool_card import ToolCardWidget
 from src.ui.tools import (
-    MergeToolView, SplitToolView, OrganizeToolView, CompressToolView,
+    MergeToolView, SplitToolView, OrganizeToolView, RotateToolView,
+    CompressToolView, RepairToolView,
     PdfToWordView, WordToPdfView, PdfToExcelView,
     PdfToImagesView, ImagesToPdfView, OcrToolView,
-    WatermarkToolView, PageNumbersToolView,
+    WatermarkToolView, PageNumbersToolView, MetadataToolView,
     ProtectToolView, UnlockToolView
 )
 
@@ -44,6 +45,15 @@ TOOLS_REGISTRY = [
         "keywords": "organize sort reorder delete rotate thumbnails"
     },
     {
+        "id": "rotate",
+        "title": "Rotate PDF",
+        "desc": "Rotate all or specific pages of your PDF document permanently.",
+        "icon": "🔄",
+        "category": "Organize",
+        "keywords": "rotate orientation 90 180 270 clockwise angle"
+    },
+
+    {
         "id": "compress",
         "title": "Compress PDF",
         "desc": "Reduce PDF file size while keeping maximal visual quality.",
@@ -51,6 +61,15 @@ TOOLS_REGISTRY = [
         "category": "Optimize",
         "keywords": "compress reduce shrink downsample size"
     },
+    {
+        "id": "repair",
+        "title": "Repair PDF",
+        "desc": "Recover corrupt, unreadable, or malformed PDF documents locally.",
+        "icon": "🩹",
+        "category": "Optimize",
+        "keywords": "repair fix corrupt damaged broken recover xref stream"
+    },
+
     {
         "id": "pdf_to_word",
         "title": "PDF to Word",
@@ -115,6 +134,15 @@ TOOLS_REGISTRY = [
         "category": "Edit",
         "keywords": "page numbers header footer pagination"
     },
+    {
+        "id": "metadata",
+        "title": "Edit Metadata",
+        "desc": "Inspect, update, or strip document author, title, keywords, and properties.",
+        "icon": "🏷️",
+        "category": "Edit",
+        "keywords": "metadata properties author title subject keywords creator info"
+    },
+
     {
         "id": "protect",
         "title": "Protect PDF",
@@ -323,7 +351,9 @@ class MainWindow(QMainWindow):
             "merge": MergeToolView,
             "split": SplitToolView,
             "organize": OrganizeToolView,
+            "rotate": RotateToolView,
             "compress": CompressToolView,
+            "repair": RepairToolView,
             "pdf_to_word": PdfToWordView,
             "word_to_pdf": WordToPdfView,
             "pdf_to_excel": PdfToExcelView,
@@ -332,6 +362,7 @@ class MainWindow(QMainWindow):
             "ocr": OcrToolView,
             "watermark": WatermarkToolView,
             "page_numbers": PageNumbersToolView,
+            "metadata": MetadataToolView,
             "protect": ProtectToolView,
             "unlock": UnlockToolView
         }
