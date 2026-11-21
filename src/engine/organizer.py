@@ -62,24 +62,34 @@ def merge_pdfs(file_paths: List[str], output_path: str, progress_callback: Optio
 def parse_page_ranges(range_str: str, max_pages: int) -> List[List[int]]:
     """
     Parses a string like '1-3, 5, 7-10' into lists of 0-based page indices.
-    Returns a list of page groups: e.g. [[0, 1, 2], [4], [6, 7, 8, 9]]
+    Returns a list of page groups: e.g. [[0, 1, 2], [4], [6, 7, 8, 9]].
+    Hardened against malformed inputs and DoS range attacks.
     """
     groups = []
+    if not range_str or not isinstance(range_str, str):
+        return groups
+
+    max_p = max(1, int(max_pages))
     parts = [p.strip() for p in range_str.split(",") if p.strip()]
     for part in parts:
-        if "-" in part:
-            sub = part.split("-")
-            start = int(sub[0].strip())
-            end = int(sub[1].strip())
-            if start > end:
-                start, end = end, start
-            start = max(1, min(start, max_pages))
-            end = max(1, min(end, max_pages))
-            groups.append(list(range(start - 1, end)))
-        else:
-            p = int(part)
-            if 1 <= p <= max_pages:
-                groups.append([p - 1])
+        try:
+            if "-" in part:
+                sub = part.split("-")
+                if len(sub) != 2:
+                    continue
+                start = int(sub[0].strip())
+                end = int(sub[1].strip())
+                if start > end:
+                    start, end = end, start
+                start = max(1, min(start, max_p))
+                end = max(1, min(end, max_p))
+                groups.append(list(range(start - 1, end)))
+            else:
+                p = int(part)
+                if 1 <= p <= max_p:
+                    groups.append([p - 1])
+        except (ValueError, TypeError):
+            continue
     return groups
 
 

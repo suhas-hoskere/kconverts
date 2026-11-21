@@ -191,7 +191,9 @@ def apply_page_annotations(
                 elif kind == "redaction":
                     rect = pymupdf.Rect(item["x0"], item["y0"], item["x1"], item["y1"])
                     color = item.get("color", (0.0, 0.0, 0.0))
-                    page.draw_rect(rect, color=color, fill=color)
+                    # True forensic redaction: physically purge underlying text & image content from PDF
+                    page.add_redact_annot(rect, fill=color)
+                    page.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_PIXELS)
 
                 elif kind == "highlight":
                     rect = pymupdf.Rect(item["x0"], item["y0"], item["x1"], item["y1"])

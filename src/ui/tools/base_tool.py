@@ -1,12 +1,11 @@
 import os
-import subprocess
 from typing import Optional, Callable
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
     QProgressBar, QMessageBox, QFileDialog
 )
-from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtGui import QCursor
+from PyQt6.QtCore import Qt, pyqtSignal, QUrl
+from PyQt6.QtGui import QCursor, QDesktopServices
 from src.ui.components.worker import TaskWorker
 
 
@@ -155,16 +154,35 @@ class BaseToolView(QWidget):
         elif clicked == folder_btn:
             self._open_folder(output_path)
 
+    SAFE_EXTENSIONS = {
+        ".pdf", ".docx", ".xlsx", ".pptx", ".png",
+        ".jpg", ".jpeg", ".webp", ".bmp", ".txt"
+    }
+
     def _open_file(self, path: str):
         try:
-            if os.path.exists(path):
-                os.startfile(os.path.abspath(path))
+            if not os.path.exists(path):
+                QMessageBox.warning(self, "Not Found", f"File does not exist: {path}")
+                return
+
+            ext = os.path.splitext(path)[1].lower()
+            if ext not in self.SAFE_EXTENSIONS:
+                QMessageBox.warning(self, "Security Restriction", f"Opening files with extension '{ext}' is prohibited for security.")
+                return
+
+            # Open via sandboxed desktop service
+            QDesktopServices.openUrl(QUrl.fromLocalFile(os.path.abspath(path)))
         except Exception as e:
             QMessageBox.warning(self, "Could not open", str(e))
 
     def _open_folder(self, path: str):
         try:
             folder = os.path.dirname(os.path.abspath(path)) if os.path.isfile(path) else os.path.abspath(path)
-            subprocess.run(["explorer", folder])
+            if not os.path.isdir(folder):
+                QMessageBox.warning(self, "Not Found", f"Directory does not exist: {folder}")
+                return
+
+            # Open directory via Qt desktop service safely
+            QDesktopServices.openUrl(QUrl.fromLocalFile(folder))
         except Exception as e:
             QMessageBox.warning(self, "Could not open folder", str(e))

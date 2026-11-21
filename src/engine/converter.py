@@ -1,7 +1,11 @@
 import os
+import re
 from typing import List, Callable, Optional
 import pymupdf
 from PIL import Image
+
+# Prevent decompression bomb attacks
+Image.MAX_IMAGE_PIXELS = 100_000_000
 
 
 def pdf_to_docx(
@@ -194,12 +198,16 @@ def pdf_to_images(
     dpi: int = 200,
     progress_callback: Optional[Callable[[int, int, str], None]] = None
 ) -> List[str]:
-    """Render every page of PDF into images (PNG or JPEG)."""
+    """Render every page of PDF into images (PNG or JPEG). Clamps DPI to prevent memory exhaustion DoS."""
     if not os.path.exists(pdf_path):
         raise FileNotFoundError(f"PDF not found: {pdf_path}")
 
-    os.makedirs(output_dir, exist_ok=True)
-    base_name = os.path.splitext(os.path.basename(pdf_path))[0]
+    # Clamping DPI to safe, high-resolution bounds (36-600) prevents memory allocation crashes
+    safe_dpi = max(36, min(int(dpi), 600))
+    abs_output_dir = os.path.abspath(output_dir)
+    os.makedirs(abs_output_dir, exist_ok=True)
+    raw_name = os.path.splitext(os.path.basename(pdf_path))[0]
+    base_name = re.sub(r'[^a-zA-Z0-9_\-\.]', '_', raw_name) or "doc"
     output_images = []
     ext = "jpg" if image_format.upper() in ("JPG", "JPEG") else "png"
 
@@ -208,10 +216,10 @@ def pdf_to_images(
     try:
         for idx in range(total_pages):
             if progress_callback:
-                progress_callback(idx + 1, total_pages, f"Rendering page {idx + 1} ({dpi} DPI)...")
+                progress_callback(idx + 1, total_pages, f"Rendering page {idx + 1} ({safe_dpi} DPI)...")
             page = doc[idx]
-            pix = page.get_pixmap(dpi=dpi)
-            out_file = os.path.join(output_dir, f"{base_name}_page_{idx + 1:03d}.{ext}")
+            pix = page.get_pixmap(dpi=safe_dpi)
+            out_file = os.path.join(abs_output_dir, f"{base_name}_page_{idx + 1:03d}.{ext}")
             pix.save(out_file)
             output_images.append(out_file)
     finally:
@@ -257,7 +265,8 @@ def images_to_pdf(
                 pw, ph = float(img_w), float(img_h)
 
             page = pdf_doc.new_page(width=pw, height=ph)
-            rect = pymupdf.Rect(margin, margin, pw - margin, ph - margin)
+            safe_margin = max(0, min(int(margin), int(min(pw, ph) / 4)))
+            rect = pymupdf.Rect(safe_margin, safe_margin, pw - safe_margin, ph - safe_margin)
             page.insert_image(rect, filename=img_path, keep_proportion=True)
 
         os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
@@ -306,12 +315,16 @@ def extract_images_from_pdf(
 ) -> List[str]:
     """
     Extract all raw embedded images from PDF without re-rendering or losing quality.
+    Enforces strict path traversal mitigation and extension whitelisting.
     """
     if not os.path.exists(pdf_path):
         raise FileNotFoundError(f"PDF not found: {pdf_path}")
 
-    os.makedirs(output_dir, exist_ok=True)
-    base_name = os.path.splitext(os.path.basename(pdf_path))[0]
+    abs_output_dir = os.path.abspath(output_dir)
+    os.makedirs(abs_output_dir, exist_ok=True)
+    raw_name = os.path.splitext(os.path.basename(pdf_path))[0]
+    base_name = re.sub(r'[^a-zA-Z0-9_\-\.]', '_', raw_name) or "doc"
+    ALLOWED_IMG_EXTS = {"png", "jpeg", "jpg", "jpx", "jbig2", "tiff", "bmp", "webp"}
     extracted = []
 
     doc = pymupdf.open(pdf_path)
@@ -334,8 +347,16 @@ def extract_images_from_pdf(
                 try:
                     base_image = doc.extract_image(xref)
                     image_bytes = base_image["image"]
-                    ext = base_image.get("ext", "png")
-                    out_name = os.path.join(output_dir, f"{base_name}_img_{img_counter:03d}.{ext}")
+                    raw_ext = str(base_image.get("ext", "png")).lower()
+                    ext = raw_ext if raw_ext in ALLOWED_IMG_EXTS else "png"
+                    
+                    filename = f"{base_name}_img_{img_counter:03d}.{ext}"
+                    out_name = os.path.normpath(os.path.join(abs_output_dir, filename))
+                    
+                    # Prevent directory traversal
+                    if not os.path.abspath(out_name).startswith(abs_output_dir):
+                        continue
+
                     with open(out_name, "wb") as f:
                         f.write(image_bytes)
                     extracted.append(out_name)

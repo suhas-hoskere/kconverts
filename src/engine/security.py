@@ -5,9 +5,13 @@ import pymupdf
 
 def is_pdf_encrypted(pdf_path: str) -> bool:
     """Check if PDF requires a password to open."""
+    if not os.path.exists(pdf_path):
+        return False
     doc = pymupdf.open(pdf_path)
-    is_enc = bool(doc.is_encrypted or doc.needs_pass)
-    doc.close()
+    try:
+        is_enc = bool(doc.is_encrypted or doc.needs_pass)
+    finally:
+        doc.close()
     return is_enc
 
 
@@ -71,7 +75,7 @@ def unlock_pdf(
     progress_callback: Optional[Callable[[int, int, str], None]] = None
 ) -> str:
     """
-    Remove password protection from an encrypted PDF.
+    Remove password protection from an encrypted PDF with leak-proof resource management.
     """
     if not os.path.exists(pdf_path):
         raise FileNotFoundError(f"PDF not found: {pdf_path}")
@@ -80,21 +84,24 @@ def unlock_pdf(
         progress_callback(1, 4, "Verifying password...")
 
     doc = pymupdf.open(pdf_path)
-    if doc.is_encrypted or doc.needs_pass:
-        authenticated = doc.authenticate(password)
-        if not authenticated:
-            doc.close()
-            raise ValueError("Incorrect password. Could not unlock PDF.")
+    try:
+        if doc.is_encrypted or doc.needs_pass:
+            authenticated = doc.authenticate(password or "")
+            if not authenticated:
+                raise ValueError("Incorrect password. Could not unlock PDF.")
 
-    if progress_callback:
-        progress_callback(3, 4, "Decrypting and removing restrictions...")
+        if progress_callback:
+            progress_callback(3, 4, "Decrypting and removing restrictions...")
 
-    os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
-    new_doc = pymupdf.open()
-    new_doc.insert_pdf(doc)
-    new_doc.save(output_path, deflate=True)
-    new_doc.close()
-    doc.close()
+        os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+        new_doc = pymupdf.open()
+        try:
+            new_doc.insert_pdf(doc)
+            new_doc.save(output_path, deflate=True)
+        finally:
+            new_doc.close()
+    finally:
+        doc.close()
 
     if progress_callback:
         progress_callback(4, 4, "Unlocked successfully!")
