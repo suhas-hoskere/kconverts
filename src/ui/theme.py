@@ -220,3 +220,111 @@ QLabel.section-subtitle {
     color: #94A3B8;
 }
 """
+
+
+MODERN_LIGHT_THEME = """
+/* Base Window */
+QMainWindow, QDialog {
+    background-color: #F8FAFC;
+    color: #0F172A;
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    font-size: 13px;
+}
+
+QWidget {
+    color: #0F172A;
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+}
+
+QScrollArea {
+    border: none;
+    background-color: transparent;
+}
+QScrollArea > QWidget > QWidget {
+    background-color: transparent;
+}
+
+QFrame#Sidebar {
+    background-color: #F1F5F9;
+    border-right: 1px solid #E2E8F0;
+}
+
+QPushButton[class="nav-btn"] {
+    background-color: transparent;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 8px;
+}
+QPushButton[class="nav-btn"]:hover {
+    background-color: #E2E8F0;
+    color: #0F172A;
+}
+QPushButton[class="nav-btn"]:checked {
+    background-color: #E0E7FF;
+    color: #4338CA;
+    font-weight: 700;
+}
+
+QPushButton[class="primary-btn"] {
+    background-color: #4F46E5;
+    color: #FFFFFF;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 10px 24px;
+    border: none;
+    border-radius: 8px;
+}
+QPushButton[class="primary-btn"]:hover {
+    background-color: #4338CA;
+}
+QPushButton[class="primary-btn"]:pressed {
+    background-color: #3730A3;
+}
+QPushButton[class="primary-btn"]:disabled {
+    background-color: #CBD5E1;
+    color: #94A3B8;
+}
+
+QPushButton[class="secondary-btn"] {
+    background-color: #E2E8F0;
+    color: #1E293B;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 16px;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+}
+QPushButton[class="secondary-btn"]:hover {
+    background-color: #CBD5E1;
+    color: #0F172A;
+}
+
+QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox {
+    background-color: #FFFFFF;
+    color: #0F172A;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+}
+QLineEdit:focus, QSpinBox:focus, QComboBox:focus {
+    border: 1px solid #6366F1;
+}
+
+QProgressBar {
+    background-color: #E2E8F0;
+    border: none;
+    border-radius: 4px;
+    height: 8px;
+    text-align: center;
+    color: transparent;
+}
+QProgressBar::chunk {
+    background-color: #4F46E5;
+    border-radius: 4px;
+}
+"""

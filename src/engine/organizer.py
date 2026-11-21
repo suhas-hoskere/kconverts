@@ -223,3 +223,142 @@ def organize_pages(
         new_doc.close()
 
     return output_path
+
+
+def remove_pages(
+    file_path: str,
+    output_path: str,
+    pages_to_remove: str,
+    progress_callback: Optional[Callable[[int, int, str], None]] = None
+) -> str:
+    """
+    Remove specified pages or ranges (e.g. '1, 3-5, 8') from a PDF document.
+    """
+    if not os.path.exists(file_path):
+        raise FileNotFoundError(f"File not found: {file_path}")
+
+    src_doc = pymupdf.open(file_path)
+    total_pages = len(src_doc)
+
+    groups = parse_page_ranges(pages_to_remove, total_pages)
+    remove_set = {idx for g in groups for idx in g}
+
+    if len(remove_set) >= total_pages:
+        src_doc.close()
+        raise ValueError("Cannot remove all pages from document. Keep at least one page.")
+
+    keep_indices = [i for i in range(total_pages) if i not in remove_set]
+
+    new_doc = pymupdf.open()
+    try:
+        for idx, p_idx in enumerate(keep_indices):
+            if progress_callback:
+                progress_callback(idx + 1, len(keep_indices), f"Preserving page {p_idx + 1}...")
+            new_doc.insert_pdf(src_doc, from_page=p_idx, to_page=p_idx)
+
+        os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+        new_doc.save(output_path, deflate=True)
+    finally:
+        src_doc.close()
+        new_doc.close()
+
+    return output_path
+
+
+def extract_pages(
+    file_path: str,
+    output_path: str,
+    pages_to_extract: str,
+    progress_callback: Optional[Callable[[int, int, str], None]] = None
+) -> str:
+    """
+    Extract specific pages or page ranges (e.g. '1-3, 5, 8') into a new consolidated PDF.
+    """
+    if not os.path.exists(file_path):
+        raise FileNotFoundError(f"File not found: {file_path}")
+
+    src_doc = pymupdf.open(file_path)
+    total_pages = len(src_doc)
+
+    groups = parse_page_ranges(pages_to_extract, total_pages)
+    target_indices = [idx for g in groups for idx in g]
+
+    if not target_indices:
+        src_doc.close()
+        raise ValueError("No valid pages specified for extraction.")
+
+    new_doc = pymupdf.open()
+    try:
+        for idx, p_idx in enumerate(target_indices):
+            if progress_callback:
+                progress_callback(idx + 1, len(target_indices), f"Extracting page {p_idx + 1}...")
+            new_doc.insert_pdf(src_doc, from_page=p_idx, to_page=p_idx)
+
+        os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+        new_doc.save(output_path, deflate=True)
+    finally:
+        src_doc.close()
+        new_doc.close()
+
+    return output_path
+
+
+def nup_pdf(
+    file_path: str,
+    output_path: str,
+    pages_per_sheet: int = 2,  # 2, 4
+    progress_callback: Optional[Callable[[int, int, str], None]] = None
+) -> str:
+    """
+    Combine multiple pages per sheet (2-Up or 4-Up) for handouts or study booklets.
+    """
+    if not os.path.exists(file_path):
+        raise FileNotFoundError(f"File not found: {file_path}")
+
+    src_doc = pymupdf.open(file_path)
+    total_pages = len(src_doc)
+    out_doc = pymupdf.open()
+
+    margin = 18.0
+
+    try:
+        if pages_per_sheet == 2:
+            # 2 pages side-by-side in Landscape orientation (A4 Landscape: 842 x 595)
+            sheet_w, sheet_h = 842.0, 595.0
+            half_w = sheet_w / 2.0
+            rects = [
+                pymupdf.Rect(margin, margin, half_w - margin / 2.0, sheet_h - margin),
+                pymupdf.Rect(half_w + margin / 2.0, margin, sheet_w - margin, sheet_h - margin)
+            ]
+            step = 2
+        else:  # 4 pages in Portrait (2x2 grid on A4 Portrait: 595 x 842)
+            sheet_w, sheet_h = 595.0, 842.0
+            half_w = sheet_w / 2.0
+            half_h = sheet_h / 2.0
+            rects = [
+                pymupdf.Rect(margin, margin, half_w - margin / 2.0, half_h - margin / 2.0),
+                pymupdf.Rect(half_w + margin / 2.0, margin, sheet_w - margin, half_h - margin / 2.0),
+                pymupdf.Rect(margin, half_h + margin / 2.0, half_w - margin / 2.0, sheet_h - margin),
+                pymupdf.Rect(half_w + margin / 2.0, half_h + margin / 2.0, sheet_w - margin, sheet_h - margin),
+            ]
+            step = 4
+
+        sheets_count = (total_pages + step - 1) // step
+
+        for s_idx in range(sheets_count):
+            if progress_callback:
+                progress_callback(s_idx + 1, sheets_count, f"Composing sheet {s_idx + 1} of {sheets_count}...")
+
+            sheet = out_doc.new_page(width=sheet_w, height=sheet_h)
+            for r_idx in range(step):
+                src_page_idx = s_idx * step + r_idx
+                if src_page_idx < total_pages:
+                    sheet.show_pdf_page(rects[r_idx], src_doc, src_page_idx)
+
+        os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+        out_doc.save(output_path, deflate=True)
+    finally:
+        src_doc.close()
+        out_doc.close()
+
+    return output_path

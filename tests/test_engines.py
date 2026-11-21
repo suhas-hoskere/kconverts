@@ -6,11 +6,12 @@ import tempfile
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 import pymupdf
-from src.engine.organizer import merge_pdfs, split_pdf, rotate_pdf, organize_pages, get_pdf_page_count
-from src.engine.converter import pdf_to_docx, docx_to_pdf, pdf_to_excel, pdf_to_images, images_to_pdf, pdf_to_text, extract_images_from_pdf
-from src.engine.optimizer import compress_pdf, repair_pdf, pdf_to_grayscale
+from src.engine.organizer import merge_pdfs, split_pdf, rotate_pdf, organize_pages, get_pdf_page_count, remove_pages, extract_pages, nup_pdf
+from src.engine.converter import pdf_to_docx, docx_to_pdf, pdf_to_excel, excel_to_pdf, pdf_to_pptx, pptx_to_pdf, pdf_to_images, images_to_pdf, pdf_to_text, extract_images_from_pdf
+from src.engine.optimizer import compress_pdf, repair_pdf, pdf_to_grayscale, invert_pdf_colors, pdf_to_pdfa
 from src.engine.security import protect_pdf, unlock_pdf, is_pdf_encrypted
-from src.engine.editor import add_watermark, add_page_numbers, get_pdf_metadata, set_pdf_metadata, apply_page_annotations, crop_pdf, flatten_pdf, sign_pdf
+from src.engine.editor import add_watermark, add_page_numbers, get_pdf_metadata, set_pdf_metadata, apply_page_annotations, crop_pdf, flatten_pdf, sign_pdf, compare_pdfs
+from src.engine.ocr import make_searchable_pdf
 
 
 def create_sample_pdf(path: str, pages: int = 3):
@@ -214,8 +215,69 @@ def run_all_tests():
     assert os.path.exists(sign_out)
     print("[PASS] Sign PDF (Signature stamp & timestamp applied)")
 
+    # 23. PDF to PowerPoint
+    pptx_out = os.path.join(test_dir, "output.pptx")
+    pdf_to_pptx(pdf_sample, pptx_out)
+    assert os.path.exists(pptx_out)
+    print("[PASS] PDF to PowerPoint (.pptx generated)")
+
+    # 24. PowerPoint to PDF
+    pptx_to_pdf_out = os.path.join(test_dir, "pptx_converted.pdf")
+    pptx_to_pdf(pptx_out, pptx_to_pdf_out)
+    assert os.path.exists(pptx_to_pdf_out)
+    print("[PASS] PowerPoint to PDF (Converted back to PDF)")
+
+    # 25. Excel to PDF
+    excel_to_pdf_out = os.path.join(test_dir, "excel_converted.pdf")
+    excel_to_pdf(xlsx_out, excel_to_pdf_out)
+    assert os.path.exists(excel_to_pdf_out)
+    print("[PASS] Excel to PDF (Worksheets rendered to PDF)")
+
+    # 26. Remove Pages
+    rem_out = os.path.join(test_dir, "removed.pdf")
+    remove_pages(pdf_sample, rem_out, "2")
+    assert get_pdf_page_count(rem_out) == 3
+    print("[PASS] Remove Pages (Purged page 2, 3 pages remain)")
+
+    # 27. Extract Pages
+    ext_out = os.path.join(test_dir, "extracted_subset.pdf")
+    extract_pages(pdf_sample, ext_out, "1, 3")
+    assert get_pdf_page_count(ext_out) == 2
+    print("[PASS] Extract Pages (Extracted pages 1 & 3)")
+
+    # 28. N-Up Imposition
+    nup_out = os.path.join(test_dir, "2up.pdf")
+    nup_pdf(pdf_sample, nup_out, pages_per_sheet=2)
+    assert get_pdf_page_count(nup_out) == 2
+    print("[PASS] N-Up & Booklet (2-Up tiled layout created)")
+
+    # 29. Invert Colors (Dark Mode)
+    inv_out = os.path.join(test_dir, "inverted.pdf")
+    invert_pdf_colors(pdf_sample, inv_out, dpi=100)
+    assert os.path.exists(inv_out)
+    assert get_pdf_page_count(inv_out) == 4
+    print("[PASS] Invert Colors (Dark mode PDF generated)")
+
+    # 30. PDF to PDF/A
+    pdfa_out = os.path.join(test_dir, "archival_pdfa.pdf")
+    pdf_to_pdfa(pdf_sample, pdfa_out)
+    assert os.path.exists(pdfa_out)
+    print("[PASS] PDF to PDF/A (Archival sanitation complete)")
+
+    # 31. Searchable PDF (Invisible OCR layer)
+    search_out = os.path.join(test_dir, "searchable_doc.pdf")
+    make_searchable_pdf(pdf_sample, search_out)
+    assert os.path.exists(search_out)
+    print("[PASS] Searchable PDF (OCR text layer generated)")
+
+    # 32. Compare PDFs (Audit diff report)
+    diff_report = os.path.join(test_dir, "diff_report.txt")
+    compare_pdfs(pdf_sample, edit_out, diff_report)
+    assert os.path.exists(diff_report)
+    print("[PASS] Compare PDFs (Audit revision report generated)")
+
     print("\n==========================================")
-    print(" ALL 22 CORE ENGINE SUITE TESTS PASSED! ")
+    print(" ALL 32 CORE ENGINE SUITE TESTS PASSED! ")
     print("==========================================")
 
 

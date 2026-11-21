@@ -341,3 +341,68 @@ def sign_pdf(
         progress_callback(3, 3, "Signed successfully!")
 
     return output_path
+
+
+def compare_pdfs(
+    pdf_path1: str,
+    pdf_path2: str,
+    output_report_path: str,
+    progress_callback: Optional[Callable[[int, int, str], None]] = None
+) -> str:
+    """
+    Compare two versions of a PDF document and generate a structured difference audit report.
+    """
+    import difflib
+
+    if not os.path.exists(pdf_path1):
+        raise FileNotFoundError(f"Original file not found: {pdf_path1}")
+    if not os.path.exists(pdf_path2):
+        raise FileNotFoundError(f"Modified file not found: {pdf_path2}")
+
+    doc1 = pymupdf.open(pdf_path1)
+    doc2 = pymupdf.open(pdf_path2)
+
+    total_pages = max(len(doc1), len(doc2))
+    report_lines = [
+        "=" * 60,
+        "FILEHUB PDF COMPARISON & REVISION AUDIT REPORT",
+        "=" * 60,
+        f"Original Document: {os.path.basename(pdf_path1)} ({len(doc1)} pages)",
+        f"Modified Document: {os.path.basename(pdf_path2)} ({len(doc2)} pages)",
+        "-" * 60,
+        ""
+    ]
+
+    try:
+        modified_pages = 0
+        for idx in range(total_pages):
+            if progress_callback:
+                progress_callback(idx + 1, total_pages, f"Comparing page {idx + 1} of {total_pages}...")
+
+            t1 = doc1[idx].get_text("text").splitlines() if idx < len(doc1) else ["(Page does not exist)"]
+            t2 = doc2[idx].get_text("text").splitlines() if idx < len(doc2) else ["(Page does not exist)"]
+
+            diff = list(difflib.unified_diff(t1, t2, fromfile="Original", tofile="Modified", lineterm=""))
+            if diff:
+                modified_pages += 1
+                report_lines.append(f"PAGE {idx + 1}: CHANGES DETECTED")
+                report_lines.append("-" * 30)
+                for line in diff:
+                    report_lines.append(line)
+                report_lines.append("")
+            else:
+                report_lines.append(f"PAGE {idx + 1}: IDENTICAL")
+                report_lines.append("")
+
+        report_lines.append("=" * 60)
+        report_lines.append(f"SUMMARY: {modified_pages} of {total_pages} pages contain differences.")
+        report_lines.append("=" * 60)
+
+        os.makedirs(os.path.dirname(os.path.abspath(output_report_path)), exist_ok=True)
+        with open(output_report_path, "w", encoding="utf-8") as f:
+            f.write("\n".join(report_lines))
+    finally:
+        doc1.close()
+        doc2.close()
+
+    return output_report_path

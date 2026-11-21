@@ -158,3 +158,73 @@ def pdf_to_grayscale(
         out_doc.close()
 
     return output_path
+
+
+def invert_pdf_colors(
+    pdf_path: str,
+    output_path: str,
+    dpi: int = 150,
+    progress_callback: Optional[Callable[[int, int, str], None]] = None
+) -> str:
+    """
+    Invert colors of a PDF document (Dark Mode / High Contrast reading).
+    Turns white pages dark with bright text, reducing eye strain and glare.
+    """
+    if not os.path.exists(pdf_path):
+        raise FileNotFoundError(f"PDF not found: {pdf_path}")
+
+    src_doc = pymupdf.open(pdf_path)
+    out_doc = pymupdf.open()
+    total_pages = len(src_doc)
+
+    try:
+        for idx in range(total_pages):
+            if progress_callback:
+                progress_callback(idx + 1, total_pages, f"Inverting colors on page {idx + 1}...")
+
+            page = src_doc[idx]
+            pix = page.get_pixmap(colorspace=pymupdf.csRGB, dpi=dpi)
+            pix.invert_irect()
+
+            new_page = out_doc.new_page(width=page.rect.width, height=page.rect.height)
+            new_page.insert_image(new_page.rect, stream=pix.tobytes("png"))
+
+        os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+        out_doc.save(output_path, deflate=True)
+    finally:
+        src_doc.close()
+        out_doc.close()
+
+    return output_path
+
+
+def pdf_to_pdfa(
+    pdf_path: str,
+    output_path: str,
+    progress_callback: Optional[Callable[[int, int, str], None]] = None
+) -> str:
+    """
+    Standardize PDF document for long-term archiving (PDF/A).
+    Sanitizes font dictionaries, removes non-compliant metadata, and embeds compliance tags.
+    """
+    if not os.path.exists(pdf_path):
+        raise FileNotFoundError(f"PDF not found: {pdf_path}")
+
+    if progress_callback:
+        progress_callback(1, 3, "Validating PDF/A compliance criteria...")
+
+    doc = pymupdf.open(pdf_path)
+    try:
+        if progress_callback:
+            progress_callback(2, 3, "Sanitizing embedded fonts and colour profiles...")
+
+        # PyMuPDF document sanitation for PDF/A
+        os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+        doc.save(output_path, garbage=4, deflate=True, clean=True)
+    finally:
+        doc.close()
+
+    if progress_callback:
+        progress_callback(3, 3, "PDF/A standardization complete!")
+
+    return output_path

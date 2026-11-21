@@ -7,20 +7,24 @@ from PyQt6.QtWidgets import (
 )
 from PyQt6.QtCore import Qt
 
-from src.ui.theme import MODERN_DARK_THEME
+from src.ui.theme import MODERN_DARK_THEME, MODERN_LIGHT_THEME
 from src.ui.components.tool_card import ToolCardWidget
 from src.ui.tools import (
     MergeToolView, SplitToolView, OrganizeToolView, RotateToolView, CropToolView,
+    RemovePagesToolView, ExtractPagesToolView, NupToolView,
     CompressToolView, RepairToolView, FlattenToolView, GrayscaleToolView,
-    PdfToWordView, WordToPdfView, PdfToExcelView,
-    PdfToImagesView, ImagesToPdfView, OcrToolView,
+    InvertColorsToolView, PdfaToolView,
+    PdfToWordView, WordToPdfView, PdfToExcelView, ExcelToPdfView,
+    PdfToPptxView, PptxToPdfView,
+    PdfToImagesView, ImagesToPdfView, OcrToolView, SearchablePdfToolView,
     EditPdfToolView, SignToolView,
-    WatermarkToolView, PageNumbersToolView, MetadataToolView,
+    WatermarkToolView, PageNumbersToolView, MetadataToolView, ComparePdfToolView,
     ProtectToolView, UnlockToolView
 )
 
 
 TOOLS_REGISTRY = [
+    # Organize
     {
         "id": "merge",
         "title": "Merge PDF",
@@ -61,90 +65,32 @@ TOOLS_REGISTRY = [
         "category": "Organize",
         "keywords": "crop trim margin border cut dimensions"
     },
-
-
     {
-        "id": "compress",
-        "title": "Compress PDF",
-        "desc": "Reduce PDF file size while keeping maximal visual quality.",
-        "icon": "🗜️",
-        "category": "Optimize",
-        "keywords": "compress reduce shrink downsample size"
+        "id": "remove_pages",
+        "title": "Remove Pages",
+        "desc": "Quickly delete specific pages or ranges from a document.",
+        "icon": "🗑️",
+        "category": "Organize",
+        "keywords": "remove delete discard purge pages"
     },
     {
-        "id": "repair",
-        "title": "Repair PDF",
-        "desc": "Recover corrupt, unreadable, or malformed PDF documents locally.",
-        "icon": "🩹",
-        "category": "Optimize",
-        "keywords": "repair fix corrupt damaged broken recover xref stream"
+        "id": "extract_pages",
+        "title": "Extract Pages",
+        "desc": "Extract chosen pages into a new consolidated document.",
+        "icon": "📤",
+        "category": "Organize",
+        "keywords": "extract select pull copy pages"
     },
     {
-        "id": "flatten",
-        "title": "Flatten PDF",
-        "desc": "Bake interactive form fields and annotations into static graphics.",
-        "icon": "📄",
-        "category": "Optimize",
-        "keywords": "flatten bake forms lock annotations permanent"
-    },
-    {
-        "id": "grayscale",
-        "title": "Grayscale PDF",
-        "desc": "Convert color documents into crisp monochrome to reduce size and save ink.",
-        "icon": "⚫",
-        "category": "Optimize",
-        "keywords": "grayscale black white monochrome ink print"
+        "id": "nup",
+        "title": "N-Up & Booklet",
+        "desc": "Tile 2 or 4 pages per sheet for handouts, notes, and booklets.",
+        "icon": "📰",
+        "category": "Organize",
+        "keywords": "nup booklet 2-up 4-up handout study tile sheets"
     },
 
-
-    {
-        "id": "pdf_to_word",
-        "title": "PDF to Word",
-        "desc": "Convert PDF documents to editable Microsoft Word (.docx) files.",
-        "icon": "📝",
-        "category": "Convert",
-        "keywords": "pdf to word docx editable text doc"
-    },
-    {
-        "id": "pdf_to_excel",
-        "title": "PDF to Excel",
-        "desc": "Extract financial tables and data directly into Excel (.xlsx) spreadsheets.",
-        "icon": "📊",
-        "category": "Convert",
-        "keywords": "pdf to excel xlsx sheets spreadsheet table"
-    },
-    {
-        "id": "pdf_to_images",
-        "title": "PDF to Images",
-        "desc": "Convert every page into high-resolution PNG or JPEG images.",
-        "icon": "🖼️",
-        "category": "Convert",
-        "keywords": "pdf to jpg png image picture photos"
-    },
-    {
-        "id": "ocr",
-        "title": "OCR & Text",
-        "desc": "Offline neural OCR to extract text from scanned PDFs and images.",
-        "icon": "👁️",
-        "category": "Convert",
-        "keywords": "ocr scan optical character recognition text extract"
-    },
-    {
-        "id": "word_to_pdf",
-        "title": "Word to PDF",
-        "desc": "Convert DOCX files directly to clean, standard PDF documents.",
-        "icon": "📄",
-        "category": "Convert",
-        "keywords": "word to pdf docx to pdf convert"
-    },
-    {
-        "id": "images_to_pdf",
-        "title": "Images to PDF",
-        "desc": "Combine JPG, PNG, WebP images into a single cohesive PDF.",
-        "icon": "📸",
-        "category": "Convert",
-        "keywords": "images to pdf photos to pdf jpg to pdf"
-    },
+    # Edit
     {
         "id": "edit_pdf",
         "title": "Edit PDF",
@@ -185,7 +131,148 @@ TOOLS_REGISTRY = [
         "category": "Edit",
         "keywords": "metadata properties author title subject keywords creator info"
     },
+    {
+        "id": "compare",
+        "title": "Compare PDFs",
+        "desc": "Compare two revisions of a PDF and generate an audit diff report.",
+        "icon": "⚖️",
+        "category": "Edit",
+        "keywords": "compare diff revision changes version check audit"
+    },
 
+    # Optimize
+    {
+        "id": "compress",
+        "title": "Compress PDF",
+        "desc": "Reduce PDF file size while keeping maximal visual quality.",
+        "icon": "🗜️",
+        "category": "Optimize",
+        "keywords": "compress reduce shrink downsample size"
+    },
+    {
+        "id": "repair",
+        "title": "Repair PDF",
+        "desc": "Recover corrupt, unreadable, or malformed PDF documents locally.",
+        "icon": "🩹",
+        "category": "Optimize",
+        "keywords": "repair fix corrupt damaged broken recover xref stream"
+    },
+    {
+        "id": "flatten",
+        "title": "Flatten PDF",
+        "desc": "Bake interactive form fields and annotations into static graphics.",
+        "icon": "📄",
+        "category": "Optimize",
+        "keywords": "flatten bake forms lock annotations permanent"
+    },
+    {
+        "id": "grayscale",
+        "title": "Grayscale PDF",
+        "desc": "Convert color documents into crisp monochrome to reduce size and save ink.",
+        "icon": "⚫",
+        "category": "Optimize",
+        "keywords": "grayscale black white monochrome ink print"
+    },
+    {
+        "id": "invert",
+        "title": "Invert Colors",
+        "desc": "Invert color spectrum for dark mode night reading or contrast printing.",
+        "icon": "🌙",
+        "category": "Optimize",
+        "keywords": "invert dark mode night negative contrast"
+    },
+    {
+        "id": "pdfa",
+        "title": "PDF to PDF/A",
+        "desc": "Standardize documents for ISO-compliant long-term archiving.",
+        "icon": "🏛️",
+        "category": "Optimize",
+        "keywords": "pdfa archival iso permanent preservation"
+    },
+
+    # Convert
+    {
+        "id": "pdf_to_word",
+        "title": "PDF to Word",
+        "desc": "Convert PDF documents to editable Microsoft Word (.docx) files.",
+        "icon": "📝",
+        "category": "Convert",
+        "keywords": "pdf to word docx editable text doc"
+    },
+    {
+        "id": "word_to_pdf",
+        "title": "Word to PDF",
+        "desc": "Convert DOCX files directly to clean, standard PDF documents.",
+        "icon": "📄",
+        "category": "Convert",
+        "keywords": "word to pdf docx to pdf convert"
+    },
+    {
+        "id": "pdf_to_excel",
+        "title": "PDF to Excel",
+        "desc": "Extract financial tables and data directly into Excel (.xlsx) spreadsheets.",
+        "icon": "📊",
+        "category": "Convert",
+        "keywords": "pdf to excel xlsx sheets spreadsheet table"
+    },
+    {
+        "id": "excel_to_pdf",
+        "title": "Excel to PDF",
+        "desc": "Convert Excel (.xlsx, .xls) workbooks into formatted PDF documents.",
+        "icon": "📈",
+        "category": "Convert",
+        "keywords": "excel to pdf xlsx to pdf sheets spreadsheet"
+    },
+    {
+        "id": "pdf_to_pptx",
+        "title": "PDF to PowerPoint",
+        "desc": "Convert PDF documents into editable Microsoft PowerPoint (.pptx) slides.",
+        "icon": "📽️",
+        "category": "Convert",
+        "keywords": "pdf to pptx powerpoint slides presentation"
+    },
+    {
+        "id": "pptx_to_pdf",
+        "title": "PowerPoint to PDF",
+        "desc": "Convert PowerPoint (.pptx, .ppt) decks into standard PDF presentations.",
+        "icon": "📑",
+        "category": "Convert",
+        "keywords": "pptx to pdf powerpoint to pdf convert slides"
+    },
+    {
+        "id": "pdf_to_images",
+        "title": "PDF to Images",
+        "desc": "Convert every page into high-resolution PNG/JPEG or extract raw photos.",
+        "icon": "🖼️",
+        "category": "Convert",
+        "keywords": "pdf to jpg png image picture photos extract images"
+    },
+    {
+        "id": "images_to_pdf",
+        "title": "Images to PDF",
+        "desc": "Combine JPG, PNG, WebP images into a single cohesive PDF.",
+        "icon": "📸",
+        "category": "Convert",
+        "keywords": "images to pdf photos to pdf jpg to pdf"
+    },
+    {
+        "id": "ocr",
+        "title": "OCR & Text",
+        "desc": "Offline neural OCR and layout text extraction from scanned pages.",
+        "icon": "👁️",
+        "category": "Convert",
+        "keywords": "ocr scan optical character recognition text extract"
+    },
+    {
+        "id": "searchable_pdf",
+        "title": "Searchable PDF",
+        "desc": "Embed an invisible OCR text layer to make scanned PDFs searchable.",
+        "icon": "🔍",
+        "category": "Convert",
+        "keywords": "searchable pdf ocr layer findable ctrl+f selectable text"
+    },
+
+    # Security
     {
         "id": "protect",
         "title": "Protect PDF",
@@ -209,9 +296,10 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("FileHub PDF Studio — 100% Offline & Free")
-        self.resize(1200, 800)
+        self.resize(1240, 840)
         self.setMinimumSize(960, 640)
 
+        self.is_dark_mode = True
         self.setStyleSheet(MODERN_DARK_THEME)
 
         self.cards_by_id: Dict[str, ToolCardWidget] = {}
@@ -219,6 +307,7 @@ class MainWindow(QMainWindow):
 
         root_widget = QWidget()
         self.setCentralWidget(root_widget)
+
         root_layout = QVBoxLayout(root_widget)
         root_layout.setContentsMargins(0, 0, 0, 0)
         root_layout.setSpacing(0)
@@ -271,14 +360,23 @@ class MainWindow(QMainWindow):
         layout.addStretch()
 
         self.search_box = QLineEdit()
-        self.search_box.setPlaceholderText("🔍  Search any tool (e.g. merge, word, compress)...")
+        self.search_box.setPlaceholderText("🔍  Search any tool (e.g. merge, word, pptx, sign)...")
         self.search_box.setFixedWidth(340)
         self.search_box.textChanged.connect(self._on_search_text_changed)
         layout.addWidget(self.search_box)
 
-        layout.addSpacing(20)
+        layout.addSpacing(16)
 
-        badge = QLabel("●  OFFLINE ENGINE READY")
+        # Theme toggle button
+        self.theme_btn = QPushButton("☀️ Light")
+        self.theme_btn.setProperty("class", "secondary-btn")
+        self.theme_btn.setFixedWidth(85)
+        self.theme_btn.clicked.connect(self._toggle_theme)
+        layout.addWidget(self.theme_btn)
+
+        layout.addSpacing(16)
+
+        badge = QLabel("●  OFFLINE READY")
         badge.setStyleSheet(
             "background-color: #064E3B; color: #34D399; font-size: 11px; "
             "font-weight: 700; padding: 6px 14px; border-radius: 20px; border: 1px solid #059669;"
@@ -286,6 +384,15 @@ class MainWindow(QMainWindow):
         layout.addWidget(badge)
 
         return header
+
+    def _toggle_theme(self):
+        self.is_dark_mode = not self.is_dark_mode
+        if self.is_dark_mode:
+            self.setStyleSheet(MODERN_DARK_THEME)
+            self.theme_btn.setText("☀️ Light")
+        else:
+            self.setStyleSheet(MODERN_LIGHT_THEME)
+            self.theme_btn.setText("🌙 Dark")
 
     def _create_sidebar(self) -> QWidget:
         sidebar = QFrame()
@@ -304,8 +411,8 @@ class MainWindow(QMainWindow):
             ("Organize", "Organize"),
             ("Convert", "Convert"),
             ("Optimize", "Optimize"),
-            ("Security", "Security"),
             ("Edit", "Edit"),
+            ("Security", "Security"),
         ]
 
         for idx, (label, cat_id) in enumerate(categories):
@@ -320,7 +427,7 @@ class MainWindow(QMainWindow):
 
         layout.addStretch()
 
-        info_lbl = QLabel("Files are processed in your local RAM.\nNo network requests.")
+        info_lbl = QLabel("30+ Offline Tools\nZero Cloud Uploads\n100% Private RAM")
         info_lbl.setWordWrap(True)
         info_lbl.setStyleSheet("font-size: 11px; color: #64748B; padding: 8px;")
         layout.addWidget(info_lbl)
@@ -391,26 +498,45 @@ class MainWindow(QMainWindow):
 
     def _init_tool_views(self):
         view_classes = {
+            # Organize
             "merge": MergeToolView,
             "split": SplitToolView,
             "organize": OrganizeToolView,
             "rotate": RotateToolView,
             "crop": CropToolView,
+            "remove_pages": RemovePagesToolView,
+            "extract_pages": ExtractPagesToolView,
+            "nup": NupToolView,
+
+            # Optimize
             "compress": CompressToolView,
             "repair": RepairToolView,
             "flatten": FlattenToolView,
             "grayscale": GrayscaleToolView,
+            "invert": InvertColorsToolView,
+            "pdfa": PdfaToolView,
+
+            # Convert
             "pdf_to_word": PdfToWordView,
             "word_to_pdf": WordToPdfView,
             "pdf_to_excel": PdfToExcelView,
+            "excel_to_pdf": ExcelToPdfView,
+            "pdf_to_pptx": PdfToPptxView,
+            "pptx_to_pdf": PptxToPdfView,
             "pdf_to_images": PdfToImagesView,
             "images_to_pdf": ImagesToPdfView,
             "ocr": OcrToolView,
+            "searchable_pdf": SearchablePdfToolView,
+
+            # Edit
             "edit_pdf": EditPdfToolView,
             "sign": SignToolView,
             "watermark": WatermarkToolView,
             "page_numbers": PageNumbersToolView,
             "metadata": MetadataToolView,
+            "compare": ComparePdfToolView,
+
+            # Security
             "protect": ProtectToolView,
             "unlock": UnlockToolView
         }

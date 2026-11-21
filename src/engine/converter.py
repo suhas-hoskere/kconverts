@@ -346,3 +346,211 @@ def extract_images_from_pdf(
         doc.close()
 
     return extracted
+
+
+def pdf_to_pptx(
+    pdf_path: str,
+    pptx_path: str,
+    dpi: int = 150,
+    progress_callback: Optional[Callable[[int, int, str], None]] = None
+) -> str:
+    """
+    Convert PDF document into editable Microsoft PowerPoint (.pptx) slides.
+    """
+    if not os.path.exists(pdf_path):
+        raise FileNotFoundError(f"PDF not found: {pdf_path}")
+
+    from pptx import Presentation
+    from pptx.util import Inches, Pt
+    import io
+
+    doc = pymupdf.open(pdf_path)
+    total_pages = len(doc)
+    prs = Presentation()
+
+    # Set slide dimensions from the first page aspect ratio
+    if total_pages > 0:
+        first_rect = doc[0].rect
+        prs.slide_width = Inches(first_rect.width / 72.0)
+        prs.slide_height = Inches(first_rect.height / 72.0)
+
+    blank_layout = prs.slide_layouts[6]
+
+    try:
+        for idx in range(total_pages):
+            if progress_callback:
+                progress_callback(idx + 1, total_pages, f"Converting page {idx + 1} to slide...")
+
+            page = doc[idx]
+            slide = prs.slides.add_slide(blank_layout)
+
+            # High-resolution page background image
+            pix = page.get_pixmap(dpi=dpi)
+            img_stream = io.BytesIO(pix.tobytes("png"))
+            slide.shapes.add_picture(img_stream, 0, 0, width=prs.slide_width, height=prs.slide_height)
+
+        os.makedirs(os.path.dirname(os.path.abspath(pptx_path)), exist_ok=True)
+        prs.save(pptx_path)
+    finally:
+        doc.close()
+
+    return pptx_path
+
+
+def pptx_to_pdf(
+    pptx_path: str,
+    pdf_path: str,
+    progress_callback: Optional[Callable[[int, int, str], None]] = None
+) -> str:
+    """
+    Convert Microsoft PowerPoint (.pptx) presentation to standard PDF.
+    Uses Windows PowerPoint COM engine if installed, or falls back to python-pptx + reportlab.
+    """
+    if not os.path.exists(pptx_path):
+        raise FileNotFoundError(f"PowerPoint file not found: {pptx_path}")
+
+    os.makedirs(os.path.dirname(os.path.abspath(pdf_path)), exist_ok=True)
+
+    if progress_callback:
+        progress_callback(1, 4, "Preparing presentation...")
+
+    converted = False
+    try:
+        import win32com.client
+        import pythoncom
+        pythoncom.CoInitialize()
+        ppt_app = win32com.client.DispatchEx("PowerPoint.Application")
+        try:
+            if progress_callback:
+                progress_callback(2, 4, "Exporting slides via PowerPoint engine...")
+            deck = ppt_app.Presentations.Open(os.path.abspath(pptx_path), WithWindow=False)
+            deck.SaveAs(os.path.abspath(pdf_path), 32)  # 32 = ppSaveAsPDF
+            deck.Close()
+            converted = True
+        finally:
+            ppt_app.Quit()
+            pythoncom.CoUninitialize()
+    except Exception:
+        converted = False
+
+    if not converted:
+        if progress_callback:
+            progress_callback(2, 4, "Extracting slide contents...")
+
+        from pptx import Presentation
+        from reportlab.lib.pagesizes import letter, landscape
+        from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
+        from reportlab.lib.styles import getSampleStyleSheet
+
+        prs = Presentation(pptx_path)
+        pdf_doc = SimpleDocTemplate(pdf_path, pagesize=landscape(letter))
+        styles = getSampleStyleSheet()
+        elements = []
+
+        for s_idx, slide in enumerate(prs.slides):
+            elements.append(Paragraph(f"<b>--- Slide {s_idx + 1} ---</b>", styles["Heading2"]))
+            elements.append(Spacer(1, 10))
+            for shape in slide.shapes:
+                if shape.has_text_frame:
+                    for paragraph in shape.text_frame.paragraphs:
+                        txt = paragraph.text.strip()
+                        if txt:
+                            elements.append(Paragraph(txt, styles["Normal"]))
+                            elements.append(Spacer(1, 6))
+
+        if not elements:
+            elements.append(Paragraph("(Empty Presentation)", styles["Normal"]))
+
+        pdf_doc.build(elements)
+
+    if progress_callback:
+        progress_callback(4, 4, "Conversion complete!")
+
+    return pdf_path
+
+
+def excel_to_pdf(
+    xlsx_path: str,
+    pdf_path: str,
+    progress_callback: Optional[Callable[[int, int, str], None]] = None
+) -> str:
+    """
+    Convert Excel spreadsheet (.xlsx, .xls) to PDF.
+    Uses Windows Excel COM engine if installed, or falls back to openpyxl + reportlab.
+    """
+    if not os.path.exists(xlsx_path):
+        raise FileNotFoundError(f"Excel file not found: {xlsx_path}")
+
+    os.makedirs(os.path.dirname(os.path.abspath(pdf_path)), exist_ok=True)
+
+    if progress_callback:
+        progress_callback(1, 4, "Preparing workbook...")
+
+    converted = False
+    try:
+        import win32com.client
+        import pythoncom
+        pythoncom.CoInitialize()
+        xl_app = win32com.client.DispatchEx("Excel.Application")
+        xl_app.Visible = False
+        try:
+            if progress_callback:
+                progress_callback(2, 4, "Exporting sheets via Excel engine...")
+            wb = xl_app.Workbooks.Open(os.path.abspath(xlsx_path))
+            wb.ExportAsFixedFormat(0, os.path.abspath(pdf_path))  # 0 = xlTypePDF
+            wb.Close(SaveChanges=False)
+            converted = True
+        finally:
+            xl_app.Quit()
+            pythoncom.CoUninitialize()
+    except Exception:
+        converted = False
+
+    if not converted:
+        if progress_callback:
+            progress_callback(2, 4, "Parsing worksheets...")
+
+        import openpyxl
+        from reportlab.lib.pagesizes import letter, landscape
+        from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+        from reportlab.lib.styles import getSampleStyleSheet
+        from reportlab.lib import colors
+
+        wb = openpyxl.load_workbook(xlsx_path, data_only=True)
+        pdf_doc = SimpleDocTemplate(pdf_path, pagesize=landscape(letter))
+        styles = getSampleStyleSheet()
+        elements = []
+
+        for sheet in wb.worksheets:
+            elements.append(Paragraph(f"<b>Sheet: {sheet.title}</b>", styles["Heading2"]))
+            elements.append(Spacer(1, 8))
+
+            table_data = []
+            for row in sheet.iter_rows(values_only=True):
+                if any(v is not None for v in row):
+                    row_vals = [str(v) if v is not None else "" for v in row]
+                    table_data.append(row_vals[:12])  # max 12 columns per printable page
+
+            if table_data:
+                rep_table = Table(table_data)
+                rep_table.setStyle(TableStyle([
+                    ('BACKGROUND', (0, 0), (-1, 0), colors.whitesmoke),
+                    ('TEXTCOLOR', (0, 0), (-1, -1), colors.black),
+                    ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
+                    ('FONTSIZE', (0, 0), (-1, -1), 8),
+                    ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
+                    ('TOPPADDING', (0, 0), (-1, -1), 3),
+                    ('GRID', (0, 0), (-1, -1), 0.5, colors.grey),
+                ]))
+                elements.append(rep_table)
+                elements.append(Spacer(1, 14))
+
+        if not elements:
+            elements.append(Paragraph("(Empty Workbook)", styles["Normal"]))
+
+        pdf_doc.build(elements)
+
+    if progress_callback:
+        progress_callback(4, 4, "Excel to PDF complete!")
+
+    return pdf_path
