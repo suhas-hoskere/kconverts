@@ -153,14 +153,7 @@ class EditPdfToolView(BaseToolView):
 
         # 1. Navigation & Mode Toolbar
         toolbar = QFrame()
-        toolbar.setStyleSheet("""
-            QFrame {
-                background-color: #1E293B;
-                border: 1px solid #334155;
-                border-radius: 8px;
-                padding: 6px 12px;
-            }
-        """)
+        toolbar.setProperty("class", "options-panel")
         tb_layout = QHBoxLayout(toolbar)
         tb_layout.setSpacing(8)
 

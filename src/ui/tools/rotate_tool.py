@@ -31,26 +31,19 @@ class RotateToolView(BaseToolView):
 
         # File status label
         self.file_info = QLabel("")
-        self.file_info.setStyleSheet("color: #38BDF8; font-weight: 600; padding: 4px 0;")
+        self.file_info.setProperty("class", "file-info")
         self.content_layout.addWidget(self.file_info)
 
         # Options Card
         opts_frame = QFrame()
-        opts_frame.setStyleSheet("""
-            QFrame {
-                background-color: #1E293B;
-                border: 1px solid #334155;
-                border-radius: 12px;
-                padding: 16px;
-            }
-        """)
+        opts_frame.setProperty("class", "options-panel")
         opts_layout = QVBoxLayout(opts_frame)
         opts_layout.setSpacing(14)
 
         # Rotation Angle
         angle_row = QHBoxLayout()
         angle_lbl = QLabel("Rotation Angle:")
-        angle_lbl.setStyleSheet("color: #F8FAFC; font-weight: 600; font-size: 13px;")
+        angle_lbl.setProperty("class", "label-semibold")
         angle_row.addWidget(angle_lbl)
 
         self.angle_combo = QComboBox()
@@ -64,7 +57,7 @@ class RotateToolView(BaseToolView):
 
         # Pages Target Selection
         target_lbl = QLabel("Pages to Rotate:")
-        target_lbl.setStyleSheet("color: #F8FAFC; font-weight: 600; font-size: 13px;")
+        target_lbl.setProperty("class", "label-semibold")
         opts_layout.addWidget(target_lbl)
 
         self.btn_group = QButtonGroup(self)

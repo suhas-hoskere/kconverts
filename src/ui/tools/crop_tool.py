@@ -33,19 +33,12 @@ class CropToolView(BaseToolView):
         self.content_layout.addWidget(self.drop_zone)
 
         self.file_info = QLabel("")
-        self.file_info.setStyleSheet("color: #38BDF8; font-weight: 600; padding: 2px 0;")
+        self.file_info.setProperty("class", "file-info")
         self.content_layout.addWidget(self.file_info)
 
         # Margins Adjustment Frame
         margins_frame = QFrame()
-        margins_frame.setStyleSheet("""
-            QFrame {
-                background-color: #1E293B;
-                border: 1px solid #334155;
-                border-radius: 12px;
-                padding: 16px;
-            }
-        """)
+        margins_frame.setProperty("class", "options-panel")
         m_vbox = QVBoxLayout(margins_frame)
         m_vbox.setSpacing(14)
 

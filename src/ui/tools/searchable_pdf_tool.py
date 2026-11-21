@@ -25,23 +25,16 @@ class SearchablePdfToolView(BaseToolView):
         self.content_layout.addWidget(self.drop_zone)
 
         self.file_info = QLabel("")
-        self.file_info.setStyleSheet("color: #38BDF8; font-weight: 600; padding: 4px 0;")
+        self.file_info.setProperty("class", "file-info")
         self.content_layout.addWidget(self.file_info)
 
         info_frame = QFrame()
-        info_frame.setStyleSheet("""
-            QFrame {
-                background-color: #1E293B;
-                border: 1px solid #334155;
-                border-radius: 12px;
-                padding: 16px;
-            }
-        """)
+        info_frame.setProperty("class", "options-panel")
         vbox = QVBoxLayout(info_frame)
         vbox.setSpacing(10)
 
         h_lbl = QLabel("How Searchable PDF (Invisible OCR Layer) Works:")
-        h_lbl.setStyleSheet("color: #F8FAFC; font-weight: 700; font-size: 14px;")
+        h_lbl.setProperty("class", "section-header")
         vbox.addWidget(h_lbl)
 
         desc_lbl = QLabel(

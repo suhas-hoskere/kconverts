@@ -41,6 +41,13 @@ def test_gui_initialization():
     window._filter_tools("", "all")
     print("[PASS] Search and category filtering verified")
 
+    # Test theme toggle
+    window._toggle_theme()
+    assert window.is_dark_mode is False
+    window._toggle_theme()
+    assert window.is_dark_mode is True
+    print("[PASS] Theme toggle (Dark <-> Light) verified")
+
     print("\n==========================================")
     print(" ALL GUI INTEGRATION TESTS PASSED! ")
     print("==========================================")

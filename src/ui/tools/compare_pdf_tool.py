@@ -39,7 +39,7 @@ class ComparePdfToolView(BaseToolView):
         self.content_layout.addLayout(drop_row)
 
         self.status_lbl = QLabel("Please select both documents above.")
-        self.status_lbl.setStyleSheet("color: #38BDF8; font-weight: 600; padding: 4px 0;")
+        self.status_lbl.setProperty("class", "file-info")
         self.content_layout.addWidget(self.status_lbl)
 
     def _on_file1_selected(self, paths):

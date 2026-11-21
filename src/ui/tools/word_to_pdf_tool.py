@@ -26,7 +26,7 @@ class WordToPdfView(BaseToolView):
         self.content_layout.addWidget(self.drop_zone)
 
         self.file_info = QLabel("")
-        self.file_info.setStyleSheet("color: #38BDF8; font-weight: 600;")
+        self.file_info.setProperty("class", "file-info")
         self.content_layout.addWidget(self.file_info)
 
     def _on_file_selected(self, paths):

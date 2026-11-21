@@ -6,6 +6,17 @@ No purple/violet tones. Pure neutral slates, crisp sky-blue accents, zero focus 
 
 MODERN_DARK_THEME = """
 /* Base Window & Global Reset */
+
+/* Typography & Container Classes */
+QLabel.hero-title { font-size: 24px; font-weight: 800; color: #F8FAFC; background: transparent; }
+QLabel.page-title { font-size: 20px; font-weight: 700; color: #F8FAFC; background: transparent; }
+QLabel.section-header { font-size: 14px; font-weight: 700; color: #F8FAFC; background: transparent; }
+QLabel.label-bold { font-weight: 700; color: #F8FAFC; background: transparent; }
+QLabel.label-semibold { font-weight: 600; color: #F8FAFC; background: transparent; }
+QLabel.text-muted { font-size: 12px; color: #94A3B8; background: transparent; }
+QLabel.file-info { font-weight: 600; color: #38BDF8; padding: 3px 0; background: transparent; }
+QFrame.options-panel, QFrame#OptionsPanel { background-color: #162032; border: 1px solid #1E293B; border-radius: 12px; padding: 16px; }
+
 * {
     outline: none;
 }
@@ -386,6 +397,17 @@ QToolTip {
 
 MODERN_LIGHT_THEME = """
 /* Base Window & Global Reset */
+
+/* Typography & Container Classes */
+QLabel.hero-title { font-size: 24px; font-weight: 800; color: #0F172A; background: transparent; }
+QLabel.page-title { font-size: 20px; font-weight: 700; color: #0F172A; background: transparent; }
+QLabel.section-header { font-size: 14px; font-weight: 700; color: #0F172A; background: transparent; }
+QLabel.label-bold { font-weight: 700; color: #0F172A; background: transparent; }
+QLabel.label-semibold { font-weight: 600; color: #0F172A; background: transparent; }
+QLabel.text-muted { font-size: 12px; color: #64748B; background: transparent; }
+QLabel.file-info { font-weight: 600; color: #0284C7; padding: 3px 0; background: transparent; }
+QFrame.options-panel, QFrame#OptionsPanel { background-color: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; padding: 16px; }
+
 * {
     outline: none;
 }

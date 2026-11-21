@@ -28,25 +28,18 @@ class PdfToImagesView(BaseToolView):
         self.content_layout.addWidget(self.drop_zone)
 
         self.file_info = QLabel("")
-        self.file_info.setStyleSheet("color: #38BDF8; font-weight: 600; padding: 4px 0;")
+        self.file_info.setProperty("class", "file-info")
         self.content_layout.addWidget(self.file_info)
 
         opt_frame = QFrame()
-        opt_frame.setStyleSheet("""
-            QFrame {
-                background-color: #1E293B;
-                border: 1px solid #334155;
-                border-radius: 12px;
-                padding: 16px;
-            }
-        """)
+        opt_frame.setProperty("class", "options-panel")
         opt_vbox = QVBoxLayout(opt_frame)
         opt_vbox.setSpacing(12)
 
         # Mode row
         mode_row = QHBoxLayout()
         mode_lbl = QLabel("Extraction Mode:")
-        mode_lbl.setStyleSheet("color: #F8FAFC; font-weight: 600;")
+        mode_lbl.setProperty("class", "label-semibold")
         mode_row.addWidget(mode_lbl)
 
         self.mode_combo = QComboBox()
@@ -133,14 +126,7 @@ class ImagesToPdfView(BaseToolView):
         self.content_layout.addWidget(self.file_list)
 
         opt_frame = QFrame()
-        opt_frame.setStyleSheet("""
-            QFrame {
-                background-color: #1E293B;
-                border: 1px solid #334155;
-                border-radius: 12px;
-                padding: 12px;
-            }
-        """)
+        opt_frame.setProperty("class", "options-panel")
         opt_layout = QHBoxLayout(opt_frame)
 
         opt_layout.addWidget(QLabel("Page Size:"))

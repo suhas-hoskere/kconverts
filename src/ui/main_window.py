@@ -351,7 +351,7 @@ class MainWindow(QMainWindow):
     def _create_header(self) -> QWidget:
         header = QFrame()
         header.setFixedHeight(64)
-        header.setStyleSheet("background-color: #0F172A; border-bottom: 1px solid #1E293B;")
+        header.setObjectName("Header")
         layout = QHBoxLayout(header)
         layout.setContentsMargins(28, 0, 28, 0)
 
@@ -365,7 +365,7 @@ class MainWindow(QMainWindow):
         title_vbox.setSpacing(2)
         title_vbox.setAlignment(Qt.AlignmentFlag.AlignVCenter)
         title_lbl = QLabel("FileHub PDF Studio")
-        title_lbl.setStyleSheet("font-size: 17px; font-weight: 800; color: #F8FAFC; background: transparent;")
+        title_lbl.setProperty("class", "page-title")
         title_vbox.addWidget(title_lbl)
 
         sub_lbl = QLabel("100% Offline • Free Forever • Zero Cloud Uploads")
@@ -461,11 +461,11 @@ class MainWindow(QMainWindow):
         banner = QVBoxLayout()
         banner.setSpacing(4)
         h1 = QLabel("Every tool you need to work with PDFs in one place")
-        h1.setStyleSheet("font-size: 24px; font-weight: 800; color: #F8FAFC;")
+        h1.setProperty("class", "hero-title")
         banner.addWidget(h1)
 
         sub = QLabel("Select a tool below to process, convert, or edit your documents completely offline.")
-        sub.setStyleSheet("font-size: 14px; color: #94A3B8;")
+        sub.setProperty("class", "text-muted")
         banner.addWidget(sub)
         v_layout.addLayout(banner)
 

@@ -28,17 +28,17 @@ class CompressToolView(BaseToolView):
         self.content_layout.addWidget(self.drop_zone)
 
         self.file_info_lbl = QLabel("")
-        self.file_info_lbl.setStyleSheet("color: #38BDF8; font-weight: 600;")
+        self.file_info_lbl.setProperty("class", "file-info")
         self.content_layout.addWidget(self.file_info_lbl)
 
         # Options Container
         opt_frame = QFrame()
-        opt_frame.setStyleSheet("background-color: #1E293B; border-radius: 8px; padding: 16px;")
+        opt_frame.setProperty("class", "options-panel")
         opt_layout = QVBoxLayout(opt_frame)
         opt_layout.setSpacing(12)
 
         lbl = QLabel("Choose Compression Level:")
-        lbl.setStyleSheet("font-weight: 700; color: #F8FAFC;")
+        lbl.setProperty("class", "label-bold")
         opt_layout.addWidget(lbl)
 
         self.btn_group = QButtonGroup(self)

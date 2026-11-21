@@ -55,13 +55,13 @@ class BaseToolView(QWidget):
         title_row.addWidget(icon_lbl)
 
         title_lbl = QLabel(self.title)
-        title_lbl.setStyleSheet("font-size: 20px; font-weight: 700; color: #F8FAFC; background: transparent;")
+        title_lbl.setProperty("class", "page-title")
         title_row.addWidget(title_lbl)
         title_row.addStretch()
         title_layout.addLayout(title_row)
 
         sub_lbl = QLabel(self.subtitle)
-        sub_lbl.setStyleSheet("font-size: 13px; color: #94A3B8; background: transparent;")
+        sub_lbl.setProperty("class", "text-muted")
         title_layout.addWidget(sub_lbl)
 
         header_bar.addLayout(title_layout)

@@ -29,7 +29,7 @@ class WatermarkToolView(BaseToolView):
 
         # Settings
         opt_frame = QFrame()
-        opt_frame.setStyleSheet("background-color: #1E293B; border-radius: 8px; padding: 16px;")
+        opt_frame.setProperty("class", "options-panel")
         opt_layout = QVBoxLayout(opt_frame)
         opt_layout.setSpacing(12)
 
@@ -124,7 +124,7 @@ class PageNumbersToolView(BaseToolView):
 
         # Settings
         opt_frame = QFrame()
-        opt_frame.setStyleSheet("background-color: #1E293B; border-radius: 8px; padding: 16px;")
+        opt_frame.setProperty("class", "options-panel")
         opt_layout = QHBoxLayout(opt_frame)
 
         opt_layout.addWidget(QLabel("Format:"))
