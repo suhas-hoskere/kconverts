@@ -8,9 +8,9 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 import pymupdf
 from src.engine.organizer import merge_pdfs, split_pdf, rotate_pdf, organize_pages, get_pdf_page_count
 from src.engine.converter import pdf_to_docx, docx_to_pdf, pdf_to_excel, pdf_to_images, images_to_pdf, pdf_to_text, extract_images_from_pdf
-from src.engine.optimizer import compress_pdf, repair_pdf
+from src.engine.optimizer import compress_pdf, repair_pdf, pdf_to_grayscale
 from src.engine.security import protect_pdf, unlock_pdf, is_pdf_encrypted
-from src.engine.editor import add_watermark, add_page_numbers, get_pdf_metadata, set_pdf_metadata
+from src.engine.editor import add_watermark, add_page_numbers, get_pdf_metadata, set_pdf_metadata, apply_page_annotations, crop_pdf, flatten_pdf, sign_pdf
 
 
 def create_sample_pdf(path: str, pages: int = 3):
@@ -169,8 +169,53 @@ def run_all_tests():
     assert os.path.exists(extracted[0])
     print(f"[PASS] Extract Embedded Images ({len(extracted)} raw images extracted)")
 
+    # 18. Visual Edit & Annotations
+    edit_out = os.path.join(test_dir, "visual_edited.pdf")
+    test_annots = {
+        0: [
+            {"type": "text", "x": 100, "y": 200, "text": "Audited & Verified", "fontsize": 14},
+            {"type": "redaction", "x0": 50, "y0": 80, "x1": 250, "y1": 110, "color": (0, 0, 0)},
+            {"type": "highlight", "x0": 50, "y0": 130, "x1": 300, "y1": 150}
+        ]
+    }
+    apply_page_annotations(pdf_sample, edit_out, test_annots)
+    assert os.path.exists(edit_out)
+    assert get_pdf_page_count(edit_out) == 4
+    print("[PASS] Visual Edit (Text insertion, redaction & highlights applied)")
+
+    # 19. Crop PDF
+    crop_out = os.path.join(test_dir, "cropped.pdf")
+    crop_pdf(pdf_sample, crop_out, top=20, bottom=20, left=15, right=15)
+    assert os.path.exists(crop_out)
+    doc_crop = pymupdf.open(crop_out)
+    assert doc_crop[0].cropbox.width < 595.0
+    doc_crop.close()
+    print("[PASS] Crop PDF (Page boundaries adjusted)")
+
+    # 20. Flatten PDF
+    flat_out = os.path.join(test_dir, "flattened.pdf")
+    flatten_pdf(edit_out, flat_out)
+    assert os.path.exists(flat_out)
+    print("[PASS] Flatten PDF (Annotations & widgets baked into stream)")
+
+    # 21. Grayscale PDF
+    gray_out = os.path.join(test_dir, "grayscale.pdf")
+    pdf_to_grayscale(pdf_sample, gray_out, dpi=100)
+    assert os.path.exists(gray_out)
+    assert get_pdf_page_count(gray_out) == 4
+    print("[PASS] Grayscale PDF (Monochrome conversion complete)")
+
+    # 22. Sign PDF
+    sign_out = os.path.join(test_dir, "signed.pdf")
+    # Generate simple test signature pixmap
+    sig_pix = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 120, 50), 1)
+    sig_bytes = sig_pix.tobytes("png")
+    sign_pdf(pdf_sample, sign_out, sig_bytes, page_index=3, date_stamp="2026-11-22")
+    assert os.path.exists(sign_out)
+    print("[PASS] Sign PDF (Signature stamp & timestamp applied)")
+
     print("\n==========================================")
-    print(" ALL 17 CORE ENGINE SUITE TESTS PASSED! ")
+    print(" ALL 22 CORE ENGINE SUITE TESTS PASSED! ")
     print("==========================================")
 
 

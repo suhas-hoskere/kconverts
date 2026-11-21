@@ -10,10 +10,11 @@ from PyQt6.QtCore import Qt
 from src.ui.theme import MODERN_DARK_THEME
 from src.ui.components.tool_card import ToolCardWidget
 from src.ui.tools import (
-    MergeToolView, SplitToolView, OrganizeToolView, RotateToolView,
-    CompressToolView, RepairToolView,
+    MergeToolView, SplitToolView, OrganizeToolView, RotateToolView, CropToolView,
+    CompressToolView, RepairToolView, FlattenToolView, GrayscaleToolView,
     PdfToWordView, WordToPdfView, PdfToExcelView,
     PdfToImagesView, ImagesToPdfView, OcrToolView,
+    EditPdfToolView, SignToolView,
     WatermarkToolView, PageNumbersToolView, MetadataToolView,
     ProtectToolView, UnlockToolView
 )
@@ -52,6 +53,15 @@ TOOLS_REGISTRY = [
         "category": "Organize",
         "keywords": "rotate orientation 90 180 270 clockwise angle"
     },
+    {
+        "id": "crop",
+        "title": "Crop PDF",
+        "desc": "Trim document margins and adjust visible page boundaries.",
+        "icon": "📐",
+        "category": "Organize",
+        "keywords": "crop trim margin border cut dimensions"
+    },
+
 
     {
         "id": "compress",
@@ -69,6 +79,23 @@ TOOLS_REGISTRY = [
         "category": "Optimize",
         "keywords": "repair fix corrupt damaged broken recover xref stream"
     },
+    {
+        "id": "flatten",
+        "title": "Flatten PDF",
+        "desc": "Bake interactive form fields and annotations into static graphics.",
+        "icon": "📄",
+        "category": "Optimize",
+        "keywords": "flatten bake forms lock annotations permanent"
+    },
+    {
+        "id": "grayscale",
+        "title": "Grayscale PDF",
+        "desc": "Convert color documents into crisp monochrome to reduce size and save ink.",
+        "icon": "⚫",
+        "category": "Optimize",
+        "keywords": "grayscale black white monochrome ink print"
+    },
+
 
     {
         "id": "pdf_to_word",
@@ -117,6 +144,22 @@ TOOLS_REGISTRY = [
         "icon": "📸",
         "category": "Convert",
         "keywords": "images to pdf photos to pdf jpg to pdf"
+    },
+    {
+        "id": "edit_pdf",
+        "title": "Edit PDF",
+        "desc": "Visually add text boxes, blackout redaction, whiteout, and images to any page.",
+        "icon": "✏️",
+        "category": "Edit",
+        "keywords": "edit pdf draw text redaction whiteout canvas annotate"
+    },
+    {
+        "id": "sign",
+        "title": "Sign PDF",
+        "desc": "Apply handwritten signature or stamp with verifiable date stamping.",
+        "icon": "✒️",
+        "category": "Edit",
+        "keywords": "sign signature stamp handwritten draw sign document"
     },
     {
         "id": "watermark",
@@ -352,14 +395,19 @@ class MainWindow(QMainWindow):
             "split": SplitToolView,
             "organize": OrganizeToolView,
             "rotate": RotateToolView,
+            "crop": CropToolView,
             "compress": CompressToolView,
             "repair": RepairToolView,
+            "flatten": FlattenToolView,
+            "grayscale": GrayscaleToolView,
             "pdf_to_word": PdfToWordView,
             "word_to_pdf": WordToPdfView,
             "pdf_to_excel": PdfToExcelView,
             "pdf_to_images": PdfToImagesView,
             "images_to_pdf": ImagesToPdfView,
             "ocr": OcrToolView,
+            "edit_pdf": EditPdfToolView,
+            "sign": SignToolView,
             "watermark": WatermarkToolView,
             "page_numbers": PageNumbersToolView,
             "metadata": MetadataToolView,

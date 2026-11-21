@@ -148,3 +148,196 @@ def set_pdf_metadata(
         progress_callback(2, 2, "Metadata updated successfully!")
 
     return output_path
+
+
+def apply_page_annotations(
+    pdf_path: str,
+    output_path: str,
+    annotations_by_page: dict,
+    progress_callback: Optional[Callable[[int, int, str], None]] = None
+) -> str:
+    """
+    Apply visual edits and annotations (text boxes, images, redactions, highlights)
+    directly onto the PDF document pages.
+    """
+    if not os.path.exists(pdf_path):
+        raise FileNotFoundError(f"PDF not found: {pdf_path}")
+
+    doc = pymupdf.open(pdf_path)
+    total_pages = len(doc)
+
+    try:
+        for idx in range(total_pages):
+            if progress_callback:
+                progress_callback(idx + 1, total_pages, f"Applying edits to page {idx + 1}...")
+
+            page = doc[idx]
+            annots = annotations_by_page.get(idx, [])
+            for item in annots:
+                kind = item.get("type", "text")
+                if kind == "text":
+                    point = pymupdf.Point(item.get("x", 50), item.get("y", 50))
+                    text = item.get("text", "")
+                    fontsize = float(item.get("fontsize", 14.0))
+                    color = item.get("color", (0.0, 0.0, 0.0))
+                    page.insert_text(point, text, fontsize=fontsize, fontname="helv", color=color)
+
+                elif kind == "image":
+                    rect = pymupdf.Rect(item["x0"], item["y0"], item["x1"], item["y1"])
+                    img_bytes = item.get("image_bytes")
+                    if img_bytes:
+                        page.insert_image(rect, stream=img_bytes)
+
+                elif kind == "redaction":
+                    rect = pymupdf.Rect(item["x0"], item["y0"], item["x1"], item["y1"])
+                    color = item.get("color", (0.0, 0.0, 0.0))
+                    page.draw_rect(rect, color=color, fill=color)
+
+                elif kind == "highlight":
+                    rect = pymupdf.Rect(item["x0"], item["y0"], item["x1"], item["y1"])
+                    color = item.get("color", (1.0, 0.95, 0.2))
+                    page.draw_rect(rect, color=color, fill=color, fill_opacity=0.4)
+
+                elif kind == "line":
+                    p1 = pymupdf.Point(item["x0"], item["y0"])
+                    p2 = pymupdf.Point(item["x1"], item["y1"])
+                    color = item.get("color", (0.2, 0.5, 0.9))
+                    width = float(item.get("width", 2.0))
+                    page.draw_line(p1, p2, color=color, width=width)
+
+        os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+        doc.save(output_path, deflate=True)
+    finally:
+        doc.close()
+
+    return output_path
+
+
+def crop_pdf(
+    pdf_path: str,
+    output_path: str,
+    top: float = 0.0,
+    bottom: float = 0.0,
+    left: float = 0.0,
+    right: float = 0.0,
+    pages: str = "all",
+    progress_callback: Optional[Callable[[int, int, str], None]] = None
+) -> str:
+    """
+    Crop PDF page margins across all or specific pages.
+    """
+    if not os.path.exists(pdf_path):
+        raise FileNotFoundError(f"PDF not found: {pdf_path}")
+
+    from .organizer import parse_page_ranges
+
+    doc = pymupdf.open(pdf_path)
+    total_pages = len(doc)
+
+    try:
+        if pages == "all":
+            target_indices = set(range(total_pages))
+        else:
+            groups = parse_page_ranges(pages, total_pages)
+            target_indices = {idx for g in groups for idx in g}
+
+        for idx, page_idx in enumerate(target_indices):
+            if progress_callback:
+                progress_callback(idx + 1, len(target_indices), f"Cropping page {page_idx + 1}...")
+
+            page = doc[page_idx]
+            r = page.rect
+            x0 = min(r.x0 + left, r.x1 - 20)
+            y0 = min(r.y0 + top, r.y1 - 20)
+            x1 = max(r.x1 - right, x0 + 20)
+            y1 = max(r.y1 - bottom, y0 + 20)
+
+            page.set_cropbox(pymupdf.Rect(x0, y0, x1, y1))
+
+        os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+        doc.save(output_path, deflate=True)
+    finally:
+        doc.close()
+
+    return output_path
+
+
+def flatten_pdf(
+    pdf_path: str,
+    output_path: str,
+    progress_callback: Optional[Callable[[int, int, str], None]] = None
+) -> str:
+    """
+    Flatten PDF annotations, form fields, and widgets into permanent page graphics.
+    """
+    if not os.path.exists(pdf_path):
+        raise FileNotFoundError(f"PDF not found: {pdf_path}")
+
+    if progress_callback:
+        progress_callback(1, 4, "Opening document...")
+
+    doc = pymupdf.open(pdf_path)
+
+    try:
+        if progress_callback:
+            progress_callback(2, 4, "Baking annotations and form widgets into page content...")
+
+        # PyMuPDF doc.bake flattens interactive form fields and annotations
+        if hasattr(doc, "bake"):
+            doc.bake(annots=True, widgets=True)
+
+        if progress_callback:
+            progress_callback(3, 4, "Saving flattened document...")
+
+        os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+        doc.save(output_path, deflate=True)
+    finally:
+        doc.close()
+
+    if progress_callback:
+        progress_callback(4, 4, "Flatten complete!")
+
+    return output_path
+
+
+def sign_pdf(
+    pdf_path: str,
+    output_path: str,
+    signature_bytes: bytes,
+    page_index: int = 0,
+    rect_coords: Tuple[float, float, float, float] = (100, 600, 250, 680),
+    date_stamp: Optional[str] = None,
+    progress_callback: Optional[Callable[[int, int, str], None]] = None
+) -> str:
+    """
+    Stamp an image signature and optional date stamp onto a specific PDF page.
+    """
+    if not os.path.exists(pdf_path):
+        raise FileNotFoundError(f"PDF not found: {pdf_path}")
+
+    doc = pymupdf.open(pdf_path)
+    try:
+        if progress_callback:
+            progress_callback(1, 3, "Applying signature stamp...")
+
+        if 0 <= page_index < len(doc):
+            page = doc[page_index]
+            rect = pymupdf.Rect(*rect_coords)
+            page.insert_image(rect, stream=signature_bytes)
+
+            if date_stamp:
+                date_point = pymupdf.Point(rect.x0, rect.y1 + 14)
+                page.insert_text(date_point, f"Signed on: {date_stamp}", fontsize=9, fontname="helv", color=(0.3, 0.3, 0.3))
+
+        if progress_callback:
+            progress_callback(2, 3, "Finalizing signed document...")
+
+        os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+        doc.save(output_path, deflate=True)
+    finally:
+        doc.close()
+
+    if progress_callback:
+        progress_callback(3, 3, "Signed successfully!")
+
+    return output_path

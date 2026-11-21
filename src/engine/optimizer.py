@@ -121,3 +121,40 @@ def repair_pdf(
         progress_callback(10, 10, "Repaired successfully!")
 
     return output_path
+
+
+def pdf_to_grayscale(
+    pdf_path: str,
+    output_path: str,
+    dpi: int = 150,
+    progress_callback: Optional[Callable[[int, int, str], None]] = None
+) -> str:
+    """
+    Convert a full-color PDF into clean monochrome / grayscale PDF pages.
+    Significantly reduces file size and saves ink during printing.
+    """
+    if not os.path.exists(pdf_path):
+        raise FileNotFoundError(f"PDF not found: {pdf_path}")
+
+    src_doc = pymupdf.open(pdf_path)
+    out_doc = pymupdf.open()
+    total_pages = len(src_doc)
+
+    try:
+        for idx in range(total_pages):
+            if progress_callback:
+                progress_callback(idx + 1, total_pages, f"Converting page {idx + 1} to grayscale...")
+
+            page = src_doc[idx]
+            pix = page.get_pixmap(colorspace=pymupdf.csGRAY, dpi=dpi)
+
+            new_page = out_doc.new_page(width=page.rect.width, height=page.rect.height)
+            new_page.insert_image(new_page.rect, stream=pix.tobytes("png"))
+
+        os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+        out_doc.save(output_path, deflate=True)
+    finally:
+        src_doc.close()
+        out_doc.close()
+
+    return output_path
