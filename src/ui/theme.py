@@ -1,6 +1,7 @@
 """
 Theme and Stylesheets for FileHub PDF Studio
 Calibrated to Google Stitch & Linear design specifications.
+Enforces micro-interactions, tactile click feedback, and fluid transitions.
 """
 
 MODERN_DARK_THEME = """
@@ -52,6 +53,11 @@ QPushButton.nav-btn:hover {
     background-color: #1E293B;
     color: #F8FAFC;
 }
+QPushButton.nav-btn:pressed {
+    background-color: #090D16;
+    color: #38BDF8;
+    padding-left: 17px;
+}
 QPushButton.nav-btn:checked {
     background-color: #1E293B;
     color: #38BDF8;
@@ -69,6 +75,10 @@ QFrame.tool-card:hover {
     background-color: #1E293B;
     border: 1px solid #38BDF8;
 }
+QFrame.tool-card:pressed {
+    background-color: #090D16;
+    border: 1px solid #0284C7;
+}
 
 /* Drop Zone */
 QFrame.drop-zone, QFrame#DropZone {
@@ -76,9 +86,13 @@ QFrame.drop-zone, QFrame#DropZone {
     border: 2px dashed #334155;
     border-radius: 14px;
 }
-QFrame.drop-zone:hover, QFrame#DropZone:hover, QFrame[dragOver="true"] {
+QFrame.drop-zone:hover, QFrame#DropZone:hover {
+    background-color: #131D33;
+    border: 2px dashed #38BDF8;
+}
+QFrame.drop-zone[dragOver="true"] {
     background-color: #1E293B;
-    border-color: #38BDF8;
+    border: 2px solid #38BDF8;
 }
 
 QLabel.tool-title {
@@ -102,7 +116,7 @@ QLabel.tool-badge {
     color: #38BDF8;
 }
 
-/* Action Buttons */
+/* Action Buttons (Tactile click feedback) */
 QPushButton.primary-btn {
     background-color: #0284C7;
     color: #FFFFFF;
@@ -117,6 +131,8 @@ QPushButton.primary-btn:hover {
 }
 QPushButton.primary-btn:pressed {
     background-color: #075985;
+    padding-top: 12px;
+    padding-bottom: 8px;
 }
 QPushButton.primary-btn:disabled {
     background-color: #1E293B;
@@ -135,12 +151,16 @@ QPushButton.secondary-btn {
 QPushButton.secondary-btn:hover {
     background-color: #334155;
     border-color: #475569;
+    color: #38BDF8;
 }
 QPushButton.secondary-btn:pressed {
     background-color: #0F172A;
+    border-color: #0284C7;
+    padding-top: 10px;
+    padding-bottom: 6px;
 }
 
-/* Input Fields */
+/* Input Fields & Forms */
 QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox {
     background-color: #0B1120;
     border: 1px solid #334155;
@@ -151,6 +171,48 @@ QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox {
 }
 QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {
     border: 1px solid #38BDF8;
+    background-color: #0F172A;
+}
+
+/* Radios and Checkboxes */
+QRadioButton {
+    spacing: 8px;
+    font-size: 13px;
+    color: #F8FAFC;
+}
+QRadioButton::indicator {
+    width: 16px;
+    height: 16px;
+    border-radius: 8px;
+    border: 2px solid #475569;
+    background: transparent;
+}
+QRadioButton::indicator:hover {
+    border-color: #38BDF8;
+}
+QRadioButton::indicator:checked {
+    border-color: #38BDF8;
+    background-color: #38BDF8;
+}
+
+QCheckBox {
+    spacing: 8px;
+    font-size: 13px;
+    color: #F8FAFC;
+}
+QCheckBox::indicator {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    border: 2px solid #475569;
+    background: transparent;
+}
+QCheckBox::indicator:hover {
+    border-color: #38BDF8;
+}
+QCheckBox::indicator:checked {
+    border-color: #38BDF8;
+    background-color: #38BDF8;
 }
 
 /* Dropdown */
@@ -253,6 +315,11 @@ QPushButton.nav-btn:hover {
     background-color: #E2E8F0;
     color: #0F172A;
 }
+QPushButton.nav-btn:pressed {
+    background-color: #CBD5E1;
+    color: #0284C7;
+    padding-left: 17px;
+}
 QPushButton.nav-btn:checked {
     background-color: #FFFFFF;
     color: #0284C7;
@@ -270,6 +337,10 @@ QFrame.tool-card:hover {
     background-color: #F8FAFC;
     border: 1px solid #0284C7;
 }
+QFrame.tool-card:pressed {
+    background-color: #F1F5F9;
+    border: 1px solid #0369A1;
+}
 
 /* Drop Zone */
 QFrame.drop-zone, QFrame#DropZone {
@@ -277,9 +348,13 @@ QFrame.drop-zone, QFrame#DropZone {
     border: 2px dashed #CBD5E1;
     border-radius: 14px;
 }
-QFrame.drop-zone:hover, QFrame#DropZone:hover, QFrame[dragOver="true"] {
+QFrame.drop-zone:hover, QFrame#DropZone:hover {
+    background-color: #F8FAFC;
+    border: 2px dashed #0284C7;
+}
+QFrame.drop-zone[dragOver="true"] {
     background-color: #F1F5F9;
-    border-color: #0284C7;
+    border: 2px solid #0284C7;
 }
 
 QLabel.tool-title {
@@ -303,7 +378,7 @@ QLabel.tool-badge {
     color: #0369A1;
 }
 
-/* Action Buttons */
+/* Action Buttons (Tactile click feedback) */
 QPushButton.primary-btn {
     background-color: #0284C7;
     color: #FFFFFF;
@@ -318,6 +393,8 @@ QPushButton.primary-btn:hover {
 }
 QPushButton.primary-btn:pressed {
     background-color: #075985;
+    padding-top: 12px;
+    padding-bottom: 8px;
 }
 QPushButton.primary-btn:disabled {
     background-color: #E2E8F0;
@@ -336,9 +413,13 @@ QPushButton.secondary-btn {
 QPushButton.secondary-btn:hover {
     background-color: #E2E8F0;
     border-color: #94A3B8;
+    color: #0284C7;
 }
 QPushButton.secondary-btn:pressed {
     background-color: #CBD5E1;
+    border-color: #0284C7;
+    padding-top: 10px;
+    padding-bottom: 6px;
 }
 
 /* Input Fields */
@@ -352,6 +433,48 @@ QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox {
 }
 QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {
     border: 1px solid #0284C7;
+    background-color: #F8FAFC;
+}
+
+/* Radios and Checkboxes */
+QRadioButton {
+    spacing: 8px;
+    font-size: 13px;
+    color: #0F172A;
+}
+QRadioButton::indicator {
+    width: 16px;
+    height: 16px;
+    border-radius: 8px;
+    border: 2px solid #CBD5E1;
+    background: transparent;
+}
+QRadioButton::indicator:hover {
+    border-color: #0284C7;
+}
+QRadioButton::indicator:checked {
+    border-color: #0284C7;
+    background-color: #0284C7;
+}
+
+QCheckBox {
+    spacing: 8px;
+    font-size: 13px;
+    color: #0F172A;
+}
+QCheckBox::indicator {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    border: 2px solid #CBD5E1;
+    background: transparent;
+}
+QCheckBox::indicator:hover {
+    border-color: #0284C7;
+}
+QCheckBox::indicator:checked {
+    border-color: #0284C7;
+    background-color: #0284C7;
 }
 
 /* Dropdown */

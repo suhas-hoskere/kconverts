@@ -2,7 +2,7 @@ import os
 from typing import List
 from PyQt6.QtWidgets import QFrame, QVBoxLayout, QLabel, QPushButton, QFileDialog
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtGui import QDragEnterEvent, QDropEvent
+from PyQt6.QtGui import QDragEnterEvent, QDropEvent, QCursor
 
 
 class DropZoneWidget(QFrame):
@@ -45,6 +45,7 @@ class DropZoneWidget(QFrame):
 
         browse_btn = QPushButton("Browse Files")
         browse_btn.setProperty("class", "secondary-btn")
+        browse_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
         browse_btn.setFixedWidth(140)
         browse_btn.clicked.connect(self._open_file_dialog)
         layout.addWidget(browse_btn, alignment=Qt.AlignmentFlag.AlignCenter)

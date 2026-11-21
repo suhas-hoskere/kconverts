@@ -3,9 +3,10 @@ from typing import Dict, List
 from PyQt6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QPushButton, QLineEdit, QScrollArea, QGridLayout, QStackedWidget,
-    QFrame, QButtonGroup
+    QFrame, QButtonGroup, QGraphicsOpacityEffect
 )
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QPropertyAnimation, QEasingCurve
+from PyQt6.QtGui import QCursor
 
 from src.ui.theme import MODERN_DARK_THEME, MODERN_LIGHT_THEME
 from src.ui.components.tool_card import ToolCardWidget
@@ -292,6 +293,28 @@ TOOLS_REGISTRY = [
 ]
 
 
+class AnimatedStackedWidget(QStackedWidget):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.fade_anim = None
+        self.effect = None
+
+    def fade_to_widget(self, target_widget, duration=150):
+        if self.currentWidget() == target_widget:
+            return
+
+        self.effect = QGraphicsOpacityEffect(target_widget)
+        target_widget.setGraphicsEffect(self.effect)
+        self.setCurrentWidget(target_widget)
+
+        self.fade_anim = QPropertyAnimation(self.effect, b"opacity")
+        self.fade_anim.setDuration(duration)
+        self.fade_anim.setStartValue(0.0)
+        self.fade_anim.setEndValue(1.0)
+        self.fade_anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self.fade_anim.start()
+
+
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -322,7 +345,7 @@ class MainWindow(QMainWindow):
         sidebar = self._create_sidebar()
         body_layout.addWidget(sidebar)
 
-        self.stack = QStackedWidget()
+        self.stack = AnimatedStackedWidget()
         self.dashboard_widget = self._create_dashboard()
         self.stack.addWidget(self.dashboard_widget)
 
@@ -370,6 +393,7 @@ class MainWindow(QMainWindow):
         # Theme toggle button
         self.theme_btn = QPushButton("☀️ Light")
         self.theme_btn.setProperty("class", "secondary-btn")
+        self.theme_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
         self.theme_btn.setFixedWidth(85)
         self.theme_btn.clicked.connect(self._toggle_theme)
         layout.addWidget(self.theme_btn)
@@ -419,6 +443,7 @@ class MainWindow(QMainWindow):
             btn = QPushButton(f"  {label}")
             btn.setProperty("class", "nav-btn")
             btn.setCheckable(True)
+            btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
             if idx == 0:
                 btn.setChecked(True)
             btn.clicked.connect(lambda checked, c=cat_id: self._on_filter_category(c))
@@ -550,10 +575,10 @@ class MainWindow(QMainWindow):
     def _open_tool(self, tool_id: str):
         if tool_id in self.tool_views_by_id:
             view = self.tool_views_by_id[tool_id]
-            self.stack.setCurrentWidget(view)
+            self.stack.fade_to_widget(view)
 
     def _return_home(self):
-        self.stack.setCurrentWidget(self.dashboard_widget)
+        self.stack.fade_to_widget(self.dashboard_widget)
 
     def _on_filter_category(self, cat_id: str):
         self._return_home()

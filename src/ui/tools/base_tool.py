@@ -6,6 +6,7 @@ from PyQt6.QtWidgets import (
     QProgressBar, QMessageBox, QFileDialog
 )
 from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtGui import QCursor
 from src.ui.components.worker import TaskWorker
 
 
@@ -40,6 +41,7 @@ class BaseToolView(QWidget):
 
         back_btn = QPushButton("← Back to Tools")
         back_btn.setProperty("class", "secondary-btn")
+        back_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
         back_btn.setFixedWidth(130)
         back_btn.clicked.connect(self.back_to_home.emit)
         header_bar.addWidget(back_btn)
@@ -91,6 +93,7 @@ class BaseToolView(QWidget):
 
         self.action_btn = QPushButton(f"Execute {self.title}")
         self.action_btn.setProperty("class", "primary-btn")
+        self.action_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
         self.action_btn.setFixedHeight(42)
         self.action_btn.setMinimumWidth(180)
         self.action_btn.clicked.connect(self.on_action_clicked)
