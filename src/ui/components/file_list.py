@@ -22,13 +22,14 @@ class FileListWidget(QWidget):
         # Header bar
         header_layout = QHBoxLayout()
         self.count_label = QLabel("Selected Files (0)")
-        self.count_label.setStyleSheet("font-weight: 600; color: #CBD5E1;")
+        self.count_label.setStyleSheet("font-weight: 700; font-size: 13px; color: #94A3B8;")
         header_layout.addWidget(self.count_label)
         header_layout.addStretch()
 
         clear_btn = QPushButton("Clear All")
-        clear_btn.setStyleSheet("color: #EF4444; background: transparent; border: none; font-size: 12px;")
+        clear_btn.setStyleSheet("color: #EF4444; background: transparent; border: none; font-size: 12px; font-weight: 600; padding: 4px 8px;")
         clear_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        clear_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         clear_btn.clicked.connect(self.clear_files)
         header_layout.addWidget(clear_btn)
         layout.addLayout(header_layout)
@@ -36,22 +37,28 @@ class FileListWidget(QWidget):
         # List Widget
         self.list_widget = QListWidget()
         self.list_widget.setFixedHeight(180)
+        self.list_widget.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         layout.addWidget(self.list_widget)
 
         # Reorder actions
         btn_layout = QHBoxLayout()
+        btn_layout.setSpacing(10)
+
         up_btn = QPushButton("▲ Move Up")
         up_btn.setProperty("class", "secondary-btn")
+        up_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         up_btn.clicked.connect(self._move_up)
         btn_layout.addWidget(up_btn)
 
         down_btn = QPushButton("▼ Move Down")
         down_btn.setProperty("class", "secondary-btn")
+        down_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         down_btn.clicked.connect(self._move_down)
         btn_layout.addWidget(down_btn)
 
         remove_btn = QPushButton("✖ Remove")
         remove_btn.setProperty("class", "secondary-btn")
+        remove_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         remove_btn.clicked.connect(self._remove_selected)
         btn_layout.addWidget(remove_btn)
 
@@ -86,11 +93,11 @@ class FileListWidget(QWidget):
             if p.lower().endswith(".pdf"):
                 try:
                     pages = get_pdf_page_count(p)
-                    extra = f" | {pages} pages"
+                    extra = f"  •  {pages} page{'s' if pages != 1 else ''}"
                 except Exception:
                     pass
 
-            item_text = f"{idx + 1}.  {name}  ({size_str}{extra})"
+            item_text = f"  {idx + 1}.  {name}    ({size_str}{extra})"
             item = QListWidgetItem(item_text)
             self.list_widget.addItem(item)
 

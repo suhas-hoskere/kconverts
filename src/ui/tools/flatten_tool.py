@@ -52,7 +52,7 @@ class FlattenToolView(BaseToolView):
             "• Maximum compatibility: Ensures the document displays identically across all mobile devices, web browsers, and printers.\n"
             "• Strips interactive JavaScript and vulnerable embedded actions."
         )
-        desc_lbl.setStyleSheet("color: #94A3B8; font-size: 13px; line-height: 1.5;")
+        desc_lbl.setStyleSheet("color: #94A3B8; font-size: 13px; ")
         info_layout.addWidget(desc_lbl)
 
         self.content_layout.addWidget(info_frame)

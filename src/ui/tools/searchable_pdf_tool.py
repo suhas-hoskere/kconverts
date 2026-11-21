@@ -51,7 +51,7 @@ class SearchablePdfToolView(BaseToolView):
             "• You can search (Ctrl+F), select text with mouse, and copy-paste text inside Adobe Reader, Chrome, Edge, and all viewers.\n"
             "• Visual quality remains 100% unaltered with zero loss in resolution."
         )
-        desc_lbl.setStyleSheet("color: #94A3B8; font-size: 13px; line-height: 1.5;")
+        desc_lbl.setStyleSheet("color: #94A3B8; font-size: 13px; ")
         vbox.addWidget(desc_lbl)
 
         self.content_layout.addWidget(info_frame)

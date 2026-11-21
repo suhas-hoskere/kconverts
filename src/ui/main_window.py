@@ -319,7 +319,7 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("FileHub PDF Studio — 100% Offline & Free")
-        self.resize(1240, 840)
+        self.resize(1280, 860)
         self.setMinimumSize(960, 640)
 
         self.is_dark_mode = True
@@ -327,6 +327,8 @@ class MainWindow(QMainWindow):
 
         self.cards_by_id: Dict[str, ToolCardWidget] = {}
         self.tool_views_by_id: Dict[str, QWidget] = {}
+        self.category_buttons: Dict[str, QPushButton] = {}
+        self.active_category: str = "all"
 
         root_widget = QWidget()
         self.setCentralWidget(root_widget)
@@ -338,28 +340,20 @@ class MainWindow(QMainWindow):
         header = self._create_header()
         root_layout.addWidget(header)
 
-        body_layout = QHBoxLayout()
-        body_layout.setContentsMargins(0, 0, 0, 0)
-        body_layout.setSpacing(0)
-
-        sidebar = self._create_sidebar()
-        body_layout.addWidget(sidebar)
-
         self.stack = AnimatedStackedWidget()
         self.dashboard_widget = self._create_dashboard()
         self.stack.addWidget(self.dashboard_widget)
 
         self._init_tool_views()
 
-        body_layout.addWidget(self.stack, stretch=1)
-        root_layout.addLayout(body_layout, stretch=1)
+        root_layout.addWidget(self.stack, stretch=1)
 
     def _create_header(self) -> QWidget:
         header = QFrame()
         header.setFixedHeight(64)
         header.setStyleSheet("background-color: #0F172A; border-bottom: 1px solid #1E293B;")
         layout = QHBoxLayout(header)
-        layout.setContentsMargins(24, 0, 24, 0)
+        layout.setContentsMargins(28, 0, 28, 0)
 
         brand_layout = QHBoxLayout()
         brand_layout.setSpacing(10)
@@ -374,7 +368,7 @@ class MainWindow(QMainWindow):
         title_lbl.setStyleSheet("font-size: 17px; font-weight: 800; color: #F8FAFC; background: transparent;")
         title_vbox.addWidget(title_lbl)
 
-        sub_lbl = QLabel("100% Offline • Free Forever • No File Size Limits")
+        sub_lbl = QLabel("100% Offline • Free Forever • Zero Cloud Uploads")
         sub_lbl.setStyleSheet("font-size: 11px; color: #94A3B8; background: transparent;")
         title_vbox.addWidget(sub_lbl)
         brand_layout.addLayout(title_vbox)
@@ -383,8 +377,8 @@ class MainWindow(QMainWindow):
         layout.addStretch()
 
         self.search_box = QLineEdit()
-        self.search_box.setPlaceholderText("🔍  Search any tool (e.g. merge, word, pptx, sign)...")
-        self.search_box.setFixedWidth(340)
+        self.search_box.setPlaceholderText("🔍  Search any tool (e.g. merge, word, pptx, sign, compress)...")
+        self.search_box.setFixedWidth(380)
         self.search_box.textChanged.connect(self._on_search_text_changed)
         layout.addWidget(self.search_box)
 
@@ -394,7 +388,8 @@ class MainWindow(QMainWindow):
         self.theme_btn = QPushButton("☀️ Light")
         self.theme_btn.setProperty("class", "secondary-btn")
         self.theme_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
-        self.theme_btn.setFixedWidth(85)
+        self.theme_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.theme_btn.setFixedWidth(90)
         self.theme_btn.clicked.connect(self._toggle_theme)
         layout.addWidget(self.theme_btn)
 
@@ -418,17 +413,15 @@ class MainWindow(QMainWindow):
             self.setStyleSheet(MODERN_LIGHT_THEME)
             self.theme_btn.setText("🌙 Dark")
 
-    def _create_sidebar(self) -> QWidget:
-        sidebar = QFrame()
-        sidebar.setObjectName("Sidebar")
-        sidebar.setFixedWidth(200)
+    def _create_category_bar(self) -> QWidget:
+        bar = QFrame()
+        bar.setObjectName("CategoryBar")
+        bar_layout = QHBoxLayout(bar)
+        bar_layout.setContentsMargins(0, 0, 0, 0)
+        bar_layout.setSpacing(10)
 
-        layout = QVBoxLayout(sidebar)
-        layout.setContentsMargins(12, 20, 12, 20)
-        layout.setSpacing(6)
-
-        self.nav_group = QButtonGroup(self)
-        self.nav_group.setExclusive(True)
+        self.cat_group = QButtonGroup(self)
+        self.cat_group.setExclusive(True)
 
         categories = [
             ("All Tools", "all"),
@@ -440,24 +433,21 @@ class MainWindow(QMainWindow):
         ]
 
         for idx, (label, cat_id) in enumerate(categories):
-            btn = QPushButton(f"  {label}")
-            btn.setProperty("class", "nav-btn")
+            count = len(TOOLS_REGISTRY) if cat_id == "all" else sum(1 for t in TOOLS_REGISTRY if t["category"] == cat_id)
+            btn = QPushButton(f"{label}  ({count})")
+            btn.setProperty("class", "category-chip")
             btn.setCheckable(True)
+            btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
             if idx == 0:
                 btn.setChecked(True)
             btn.clicked.connect(lambda checked, c=cat_id: self._on_filter_category(c))
-            self.nav_group.addButton(btn)
-            layout.addWidget(btn)
+            self.cat_group.addButton(btn)
+            bar_layout.addWidget(btn)
+            self.category_buttons[cat_id] = btn
 
-        layout.addStretch()
-
-        info_lbl = QLabel("30+ Offline Tools\nZero Cloud Uploads\n100% Private RAM")
-        info_lbl.setWordWrap(True)
-        info_lbl.setStyleSheet("font-size: 11px; color: #64748B; padding: 8px;")
-        layout.addWidget(info_lbl)
-
-        return sidebar
+        bar_layout.addStretch()
+        return bar
 
     def _create_dashboard(self) -> QWidget:
         scroll = QScrollArea()
@@ -465,10 +455,11 @@ class MainWindow(QMainWindow):
 
         container = QWidget()
         v_layout = QVBoxLayout(container)
-        v_layout.setContentsMargins(36, 32, 36, 32)
-        v_layout.setSpacing(24)
+        v_layout.setContentsMargins(36, 28, 36, 36)
+        v_layout.setSpacing(20)
 
         banner = QVBoxLayout()
+        banner.setSpacing(4)
         h1 = QLabel("Every tool you need to work with PDFs in one place")
         h1.setStyleSheet("font-size: 24px; font-weight: 800; color: #F8FAFC;")
         banner.addWidget(h1)
@@ -478,9 +469,13 @@ class MainWindow(QMainWindow):
         banner.addWidget(sub)
         v_layout.addLayout(banner)
 
+        # Horizontal Category Chips
+        cat_bar = self._create_category_bar()
+        v_layout.addWidget(cat_bar)
+
         self.grid_container = QWidget()
         self.grid_layout = QGridLayout(self.grid_container)
-        self.grid_layout.setSpacing(18)
+        self.grid_layout.setSpacing(16)
         self.grid_layout.setContentsMargins(0, 0, 0, 0)
 
         for idx, info in enumerate(TOOLS_REGISTRY):
@@ -506,7 +501,7 @@ class MainWindow(QMainWindow):
         while self.grid_layout.count():
             self.grid_layout.takeAt(0)
 
-        cols = 3
+        cols = 4
         visible_count = 0
         for tool_id in visible_ids:
             if tool_id in self.cards_by_id:
@@ -582,12 +577,16 @@ class MainWindow(QMainWindow):
 
     def _on_filter_category(self, cat_id: str):
         self._return_home()
+        self.active_category = cat_id
+        if cat_id in self.category_buttons:
+            self.category_buttons[cat_id].setChecked(True)
         query = self.search_box.text().strip().lower()
         self._filter_tools(query, cat_id)
 
     def _on_search_text_changed(self, text: str):
         self._return_home()
-        self._filter_tools(text.strip().lower(), "all")
+        query = text.strip().lower()
+        self._filter_tools(query, self.active_category)
 
     def _filter_tools(self, query: str, category: str):
         matches = []
