@@ -1,0 +1,145 @@
+import sys
+import os
+import shutil
+import tempfile
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+
+import pymupdf
+from src.engine.organizer import merge_pdfs, split_pdf, rotate_pdf, organize_pages, get_pdf_page_count
+from src.engine.converter import pdf_to_docx, docx_to_pdf, pdf_to_excel, pdf_to_images, images_to_pdf, pdf_to_text
+from src.engine.optimizer import compress_pdf
+from src.engine.security import protect_pdf, unlock_pdf, is_pdf_encrypted
+from src.engine.editor import add_watermark, add_page_numbers
+
+
+def create_sample_pdf(path: str, pages: int = 3):
+    doc = pymupdf.open()
+    for i in range(pages):
+        page = doc.new_page(width=595, height=842)
+        page.insert_text(pymupdf.Point(72, 100), f"Sample Document Page {i + 1}", fontsize=20)
+        page.insert_text(pymupdf.Point(72, 150), f"This is test content on page {i + 1} for FileHub verification.", fontsize=12)
+        # Draw a sample table-like box
+        rect = pymupdf.Rect(72, 200, 500, 300)
+        page.draw_rect(rect, color=(0.2, 0.4, 0.8), width=1)
+        page.insert_text(pymupdf.Point(80, 230), f"Header A   Header B   Header C", fontsize=11)
+        page.insert_text(pymupdf.Point(80, 260), f"Data 1     Data 2     Data 3", fontsize=10)
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    doc.save(path)
+    doc.close()
+
+
+def run_all_tests():
+    test_dir = os.path.join(tempfile.gettempdir(), "filehub_test_suite")
+    if os.path.exists(test_dir):
+        shutil.rmtree(test_dir)
+    os.makedirs(test_dir, exist_ok=True)
+
+    print(">>> Starting FileHub Engine Comprehensive Test Suite...")
+
+    # 1. Generate test PDF
+    pdf_sample = os.path.join(test_dir, "sample.pdf")
+    create_sample_pdf(pdf_sample, pages=4)
+    assert get_pdf_page_count(pdf_sample) == 4
+    print("[PASS] Sample PDF created (4 pages)")
+
+    # 2. Merge Test
+    pdf_sample2 = os.path.join(test_dir, "sample2.pdf")
+    create_sample_pdf(pdf_sample2, pages=2)
+    merged_out = os.path.join(test_dir, "merged.pdf")
+    merge_pdfs([pdf_sample, pdf_sample2], merged_out)
+    assert get_pdf_page_count(merged_out) == 6
+    print("[PASS] Merge PDFs (4 + 2 = 6 pages)")
+
+    # 3. Split Test
+    split_dir = os.path.join(test_dir, "split")
+    out_files = split_pdf(pdf_sample, split_dir, split_type="all")
+    assert len(out_files) == 4
+    print("[PASS] Split PDF (all pages extracted into 4 files)")
+
+    # 4. Rotate Test
+    rotated_out = os.path.join(test_dir, "rotated.pdf")
+    rotate_pdf(pdf_sample, rotated_out, rotation=90)
+    assert os.path.exists(rotated_out)
+    print("[PASS] Rotate PDF (90 degrees)")
+
+    # 5. Organize Pages Test (reorder, delete, rotate)
+    org_out = os.path.join(test_dir, "organized.pdf")
+    # Take page 2, page 0, rotate page 2 by 90
+    organize_pages(pdf_sample, org_out, [(2, 90), (0, 0)])
+    assert get_pdf_page_count(org_out) == 2
+    print("[PASS] Organize Pages (Reordered to [2, 0] with rotation)")
+
+    # 6. Watermark Test
+    wm_out = os.path.join(test_dir, "watermarked.pdf")
+    add_watermark(pdf_sample, wm_out, text="CONFIDENTIAL TEST", opacity=0.3)
+    assert os.path.exists(wm_out)
+    print("[PASS] Watermark PDF (Applied diagonal watermark)")
+
+    # 7. Page Numbers Test
+    pn_out = os.path.join(test_dir, "numbered.pdf")
+    add_page_numbers(pdf_sample, pn_out, format_pattern="Page {page} of {total}", position="bottom-right")
+    assert os.path.exists(pn_out)
+    print("[PASS] Page Numbers (Added to bottom-right)")
+
+    # 8. Protect & Unlock Test
+    prot_out = os.path.join(test_dir, "protected.pdf")
+    protect_pdf(pdf_sample, prot_out, user_password="SecretPassword123")
+    assert is_pdf_encrypted(prot_out) is True
+    print("[PASS] Protect PDF (AES-256 encrypted with password)")
+
+    unlocked_out = os.path.join(test_dir, "unlocked.pdf")
+    unlock_pdf(prot_out, unlocked_out, password="SecretPassword123")
+    assert not is_pdf_encrypted(unlocked_out)
+    print("[PASS] Unlock PDF (Successfully decrypted)")
+
+    # 9. PDF to Images & Images to PDF
+    img_dir = os.path.join(test_dir, "images")
+    rendered_imgs = pdf_to_images(pdf_sample, img_dir, image_format="PNG", dpi=100)
+    assert len(rendered_imgs) == 4
+    print(f"[PASS] PDF to Images ({len(rendered_imgs)} PNGs rendered)")
+
+    imgs_to_pdf_out = os.path.join(test_dir, "from_images.pdf")
+    images_to_pdf(rendered_imgs, imgs_to_pdf_out)
+    assert get_pdf_page_count(imgs_to_pdf_out) == 4
+    print("[PASS] Images to PDF (Re-assembled 4 images to PDF)")
+
+    # 10. PDF to Text
+    txt_out = os.path.join(test_dir, "extracted.txt")
+    pdf_to_text(pdf_sample, txt_out)
+    with open(txt_out, "r", encoding="utf-8") as f:
+        content = f.read()
+    assert "Sample Document" in content
+    print("[PASS] PDF to Text (Extracted textual content)")
+
+    # 11. PDF to DOCX (pdf2docx)
+    docx_out = os.path.join(test_dir, "converted.docx")
+    pdf_to_docx(pdf_sample, docx_out)
+    assert os.path.exists(docx_out)
+    print("[PASS] PDF to Word (.docx converted via pdf2docx)")
+
+    # 12. DOCX to PDF
+    docx_to_pdf_out = os.path.join(test_dir, "from_docx.pdf")
+    docx_to_pdf(docx_out, docx_to_pdf_out)
+    assert os.path.exists(docx_to_pdf_out)
+    print("[PASS] Word to PDF (Converted DOCX back to PDF)")
+
+    # 13. PDF to Excel (pdfplumber + openpyxl)
+    xlsx_out = os.path.join(test_dir, "extracted.xlsx")
+    pdf_to_excel(pdf_sample, xlsx_out)
+    assert os.path.exists(xlsx_out)
+    print("[PASS] PDF to Excel (.xlsx generated with worksheets)")
+
+    # 14. Compress PDF
+    comp_out = os.path.join(test_dir, "compressed.pdf")
+    compress_pdf(pdf_sample, comp_out, level="recommended")
+    assert os.path.exists(comp_out)
+    print("[PASS] Compress PDF (Stream optimization complete)")
+
+    print("\n==========================================")
+    print(" ALL 14 CORE ENGINE SUITE TESTS PASSED! ")
+    print("==========================================")
+
+
+if __name__ == "__main__":
+    run_all_tests()

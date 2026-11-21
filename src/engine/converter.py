@@ -1,0 +1,299 @@
+import os
+from typing import List, Callable, Optional
+import pymupdf
+from PIL import Image
+
+
+def pdf_to_docx(
+    pdf_path: str,
+    docx_path: str,
+    start_page: int = 0,
+    end_page: Optional[int] = None,
+    progress_callback: Optional[Callable[[int, int, str], None]] = None
+) -> str:
+    """
+    Convert PDF to editable DOCX format preserving layout, tables, fonts, and images.
+    Powered by pdf2docx.
+    """
+    from pdf2docx import Converter
+
+    if not os.path.exists(pdf_path):
+        raise FileNotFoundError(f"PDF not found: {pdf_path}")
+
+    os.makedirs(os.path.dirname(os.path.abspath(docx_path)), exist_ok=True)
+
+    if progress_callback:
+        progress_callback(1, 10, "Analyzing PDF structure and layout...")
+
+    cv = Converter(pdf_path)
+    try:
+        if progress_callback:
+            progress_callback(4, 10, "Reconstructing text, tables and graphics...")
+        cv.convert(docx_path, start=start_page, end=end_page)
+        if progress_callback:
+            progress_callback(10, 10, "Conversion complete!")
+    finally:
+        cv.close()
+
+    return docx_path
+
+
+def docx_to_pdf(
+    docx_path: str,
+    pdf_path: str,
+    progress_callback: Optional[Callable[[int, int, str], None]] = None
+) -> str:
+    """
+    Convert DOCX document to PDF.
+    Tries Windows native Word automation for 100% exact rendering,
+    or falls back to python-docx + reportlab.
+    """
+    if not os.path.exists(docx_path):
+        raise FileNotFoundError(f"DOCX not found: {docx_path}")
+
+    os.makedirs(os.path.dirname(os.path.abspath(pdf_path)), exist_ok=True)
+
+    if progress_callback:
+        progress_callback(1, 4, "Preparing document...")
+
+    converted = False
+    try:
+        import win32com.client
+        import pythoncom
+        pythoncom.CoInitialize()
+        word = win32com.client.DispatchEx("Word.Application")
+        word.Visible = False
+        try:
+            if progress_callback:
+                progress_callback(2, 4, "Exporting via Word engine...")
+            doc = word.Documents.Open(os.path.abspath(docx_path))
+            doc.SaveAs(os.path.abspath(pdf_path), FileFormat=17)
+            doc.Close()
+            converted = True
+        finally:
+            word.Quit()
+            pythoncom.CoUninitialize()
+    except Exception:
+        converted = False
+
+    if not converted:
+        if progress_callback:
+            progress_callback(2, 4, "Converting document content...")
+        import docx
+        from reportlab.lib.pagesizes import letter
+        from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+        from reportlab.lib.styles import getSampleStyleSheet
+        from reportlab.lib import colors
+
+        doc = docx.Document(docx_path)
+        pdf_doc = SimpleDocTemplate(pdf_path, pagesize=letter, rightMargin=40, leftMargin=40, topMargin=40, bottomMargin=40)
+        styles = getSampleStyleSheet()
+        elements = []
+
+        normal_style = styles["Normal"]
+        normal_style.fontSize = 11
+        normal_style.leading = 14
+
+        for p in doc.paragraphs:
+            if p.text.strip():
+                elements.append(Paragraph(p.text, normal_style))
+                elements.append(Spacer(1, 6))
+
+        for t in doc.tables:
+            table_data = []
+            for row in t.rows:
+                row_data = [cell.text.strip() for cell in row.cells]
+                table_data.append(row_data)
+            if table_data:
+                rep_table = Table(table_data)
+                rep_table.setStyle(TableStyle([
+                    ('BACKGROUND', (0, 0), (-1, 0), colors.whitesmoke),
+                    ('TEXTCOLOR', (0, 0), (-1, -1), colors.black),
+                    ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
+                    ('FONTSIZE', (0, 0), (-1, -1), 9),
+                    ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
+                    ('TOPPADDING', (0, 0), (-1, -1), 4),
+                    ('GRID', (0, 0), (-1, -1), 0.5, colors.grey),
+                ]))
+                elements.append(rep_table)
+                elements.append(Spacer(1, 10))
+
+        if not elements:
+            elements.append(Paragraph("(Empty Document)", normal_style))
+
+        pdf_doc.build(elements)
+
+    if progress_callback:
+        progress_callback(4, 4, "Done!")
+
+    return pdf_path
+
+
+def pdf_to_excel(
+    pdf_path: str,
+    xlsx_path: str,
+    progress_callback: Optional[Callable[[int, int, str], None]] = None
+) -> str:
+    """
+    Extract tables and structured data from PDF into an Excel (.xlsx) workbook.
+    """
+    import pdfplumber
+    import openpyxl
+
+    if not os.path.exists(pdf_path):
+        raise FileNotFoundError(f"PDF not found: {pdf_path}")
+
+    wb = openpyxl.Workbook()
+    default_sheet = wb.active
+    has_any_data = False
+
+    with pdfplumber.open(pdf_path) as pdf:
+        total_pages = len(pdf.pages)
+        for idx, page in enumerate(pdf.pages):
+            if progress_callback:
+                progress_callback(idx + 1, total_pages, f"Extracting tables from page {idx + 1}...")
+
+            tables = page.extract_tables()
+            if not tables:
+                text = page.extract_text()
+                if text and text.strip():
+                    lines = [line.split() for line in text.split("\n") if line.strip()]
+                    if lines:
+                        sheet = wb.create_sheet(title=f"Page {idx + 1}")
+                        has_any_data = True
+                        for r_idx, row in enumerate(lines, start=1):
+                            for c_idx, val in enumerate(row, start=1):
+                                sheet.cell(row=r_idx, column=c_idx, value=val)
+                continue
+
+            for t_idx, table in enumerate(tables):
+                sheet_title = f"P{idx + 1}_T{t_idx + 1}"[:31]
+                sheet = wb.create_sheet(title=sheet_title)
+                has_any_data = True
+
+                for r_idx, row in enumerate(table, start=1):
+                    for c_idx, val in enumerate(row, start=1):
+                        sheet.cell(row=r_idx, column=c_idx, value=val if val is not None else "")
+
+    if has_any_data and default_sheet in wb.worksheets:
+        wb.remove(default_sheet)
+    elif not has_any_data:
+        default_sheet.title = "No Tables Found"
+        default_sheet.cell(row=1, column=1, value="No tables or text detected in PDF.")
+
+    os.makedirs(os.path.dirname(os.path.abspath(xlsx_path)), exist_ok=True)
+    wb.save(xlsx_path)
+    wb.close()
+    return xlsx_path
+
+
+def pdf_to_images(
+    pdf_path: str,
+    output_dir: str,
+    image_format: str = "PNG",
+    dpi: int = 200,
+    progress_callback: Optional[Callable[[int, int, str], None]] = None
+) -> List[str]:
+    """Render every page of PDF into images (PNG or JPEG)."""
+    if not os.path.exists(pdf_path):
+        raise FileNotFoundError(f"PDF not found: {pdf_path}")
+
+    os.makedirs(output_dir, exist_ok=True)
+    base_name = os.path.splitext(os.path.basename(pdf_path))[0]
+    output_images = []
+    ext = "jpg" if image_format.upper() in ("JPG", "JPEG") else "png"
+
+    doc = pymupdf.open(pdf_path)
+    total_pages = len(doc)
+    try:
+        for idx in range(total_pages):
+            if progress_callback:
+                progress_callback(idx + 1, total_pages, f"Rendering page {idx + 1} ({dpi} DPI)...")
+            page = doc[idx]
+            pix = page.get_pixmap(dpi=dpi)
+            out_file = os.path.join(output_dir, f"{base_name}_page_{idx + 1:03d}.{ext}")
+            pix.save(out_file)
+            output_images.append(out_file)
+    finally:
+        doc.close()
+
+    return output_images
+
+
+def images_to_pdf(
+    image_paths: List[str],
+    output_path: str,
+    page_size: str = "fit",
+    orientation: str = "auto",
+    margin: int = 0,
+    progress_callback: Optional[Callable[[int, int, str], None]] = None
+) -> str:
+    """Combine multiple images into a single clean PDF."""
+    if not image_paths:
+        raise ValueError("No images provided.")
+
+    pdf_doc = pymupdf.open()
+    total = len(image_paths)
+
+    try:
+        for idx, img_path in enumerate(image_paths):
+            if not os.path.exists(img_path):
+                continue
+            if progress_callback:
+                progress_callback(idx + 1, total, f"Adding image {idx + 1} of {total}...")
+
+            with Image.open(img_path) as img:
+                img_w, img_h = img.size
+
+            if page_size.lower() == "a4":
+                pw, ph = 595.28, 841.89
+                if (orientation == "landscape") or (orientation == "auto" and img_w > img_h):
+                    pw, ph = ph, pw
+            elif page_size.lower() == "letter":
+                pw, ph = 612.0, 792.0
+                if (orientation == "landscape") or (orientation == "auto" and img_w > img_h):
+                    pw, ph = ph, pw
+            else:
+                pw, ph = float(img_w), float(img_h)
+
+            page = pdf_doc.new_page(width=pw, height=ph)
+            rect = pymupdf.Rect(margin, margin, pw - margin, ph - margin)
+            page.insert_image(rect, filename=img_path, keep_proportion=True)
+
+        os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+        pdf_doc.save(output_path, deflate=True)
+    finally:
+        pdf_doc.close()
+
+    return output_path
+
+
+def pdf_to_text(
+    pdf_path: str,
+    txt_path: str,
+    preserve_layout: bool = True,
+    progress_callback: Optional[Callable[[int, int, str], None]] = None
+) -> str:
+    """Extract text from PDF to text file."""
+    if not os.path.exists(pdf_path):
+        raise FileNotFoundError(f"PDF not found: {pdf_path}")
+
+    doc = pymupdf.open(pdf_path)
+    total_pages = len(doc)
+    text_content = []
+
+    try:
+        for idx in range(total_pages):
+            if progress_callback:
+                progress_callback(idx + 1, total_pages, f"Extracting text from page {idx + 1}...")
+            page = doc[idx]
+            page_text = page.get_text("text", sort=preserve_layout)
+            text_content.append(f"--- [PAGE {idx + 1}] ---\n\n{page_text}\n")
+
+        os.makedirs(os.path.dirname(os.path.abspath(txt_path)), exist_ok=True)
+        with open(txt_path, "w", encoding="utf-8") as f:
+            f.write("\n".join(text_content))
+    finally:
+        doc.close()
+
+    return txt_path
