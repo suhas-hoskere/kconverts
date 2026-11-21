@@ -1,4 +1,6 @@
 import os
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QCursor
 from PyQt6.QtWidgets import (
     QMessageBox, QFileDialog, QLabel, QFrame, QVBoxLayout,
     QHBoxLayout, QSpinBox, QComboBox, QRadioButton, QButtonGroup,
@@ -27,7 +29,6 @@ class CropToolView(BaseToolView):
             subtitle="Trim white borders or cut page boundaries",
             allow_multiple=False
         )
-        self.drop_zone.setFixedHeight(110)
         self.drop_zone.files_selected.connect(self._on_file_selected)
         self.content_layout.addWidget(self.drop_zone)
 
@@ -54,6 +55,8 @@ class CropToolView(BaseToolView):
 
         p10_btn = QPushButton("Trim 10 pt (~3.5mm)")
         p10_btn.setProperty("class", "secondary-btn")
+        p10_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        p10_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
         p10_btn.clicked.connect(lambda: self._set_margins(10, 10, 10, 10))
         preset_row.addWidget(p10_btn)
 
@@ -64,11 +67,15 @@ class CropToolView(BaseToolView):
 
         p50_btn = QPushButton("Trim 50 pt (~18mm)")
         p50_btn.setProperty("class", "secondary-btn")
+        p50_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        p50_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
         p50_btn.clicked.connect(lambda: self._set_margins(50, 50, 50, 50))
         preset_row.addWidget(p50_btn)
 
         reset_btn = QPushButton("Reset to 0")
         reset_btn.setProperty("class", "secondary-btn")
+        reset_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        reset_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
         reset_btn.clicked.connect(lambda: self._set_margins(0, 0, 0, 0))
         preset_row.addWidget(reset_btn)
 

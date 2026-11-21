@@ -22,7 +22,6 @@ class ExtractPagesToolView(BaseToolView):
             subtitle="Enter pages to pull into a new file",
             allow_multiple=False
         )
-        self.drop_zone.setFixedHeight(120)
         self.drop_zone.files_selected.connect(self._on_file_selected)
         self.content_layout.addWidget(self.drop_zone)
 

@@ -25,7 +25,6 @@ class ComparePdfToolView(BaseToolView):
             subtitle="Select base version (PDF)",
             allow_multiple=False
         )
-        self.drop1.setFixedHeight(130)
         self.drop1.files_selected.connect(self._on_file1_selected)
         drop_row.addWidget(self.drop1)
 
@@ -34,7 +33,6 @@ class ComparePdfToolView(BaseToolView):
             subtitle="Select revision to compare (PDF)",
             allow_multiple=False
         )
-        self.drop2.setFixedHeight(130)
         self.drop2.files_selected.connect(self._on_file2_selected)
         drop_row.addWidget(self.drop2)
 

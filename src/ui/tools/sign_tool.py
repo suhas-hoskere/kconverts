@@ -7,7 +7,7 @@ from PyQt6.QtWidgets import (
     QCheckBox, QFileDialog, QMessageBox
 )
 from PyQt6.QtCore import Qt, QPoint
-from PyQt6.QtGui import QPixmap, QImage, QPainter, QPen, QColor
+from PyQt6.QtGui import QPixmap, QImage, QPainter, QPen, QColor, QCursor
 
 from src.ui.tools.base_tool import BaseToolView
 from src.ui.components.drop_zone import DropZoneWidget
@@ -90,7 +90,6 @@ class SignToolView(BaseToolView):
             subtitle="Select the document you wish to sign",
             allow_multiple=False
         )
-        self.drop_zone.setFixedHeight(110)
         self.drop_zone.files_selected.connect(self._on_file_selected)
         self.content_layout.addWidget(self.drop_zone)
 
@@ -117,11 +116,13 @@ class SignToolView(BaseToolView):
         self.method_group = QButtonGroup(self)
 
         self.radio_draw = QRadioButton("Draw Handwritten Signature")
+        self.radio_draw.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.radio_draw.setChecked(True)
         self.method_group.addButton(self.radio_draw)
         sig_header.addWidget(self.radio_draw)
 
         self.radio_upload = QRadioButton("Upload Signature Image")
+        self.radio_upload.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.method_group.addButton(self.radio_upload)
         sig_header.addWidget(self.radio_upload)
         sig_header.addStretch()
@@ -137,12 +138,16 @@ class SignToolView(BaseToolView):
 
         clear_pad_btn = QPushButton("Clear Signature")
         clear_pad_btn.setProperty("class", "secondary-btn")
+        clear_pad_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        clear_pad_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
         clear_pad_btn.setFixedWidth(140)
         clear_pad_btn.clicked.connect(self.sig_pad.clear)
         sig_btns_vbox.addWidget(clear_pad_btn)
 
         self.upload_btn = QPushButton("Choose Image...")
         self.upload_btn.setProperty("class", "secondary-btn")
+        self.upload_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.upload_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
         self.upload_btn.setFixedWidth(140)
         self.upload_btn.setEnabled(False)
         self.upload_btn.clicked.connect(self._upload_signature_image)

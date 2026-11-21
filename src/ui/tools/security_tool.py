@@ -1,4 +1,5 @@
 import os
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QMessageBox, QFileDialog, QHBoxLayout, QVBoxLayout,
     QLabel, QFrame, QLineEdit, QCheckBox
@@ -50,10 +51,12 @@ class ProtectToolView(BaseToolView):
 
         row2 = QHBoxLayout()
         self.chk_print = QCheckBox("Allow Printing")
+        self.chk_print.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.chk_print.setChecked(True)
         row2.addWidget(self.chk_print)
 
         self.chk_copy = QCheckBox("Allow Copying Text/Images")
+        self.chk_copy.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.chk_copy.setChecked(True)
         row2.addWidget(self.chk_copy)
         row2.addStretch()

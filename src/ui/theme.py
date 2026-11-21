@@ -1,7 +1,7 @@
 """
 Theme and Stylesheets for FileHub PDF Studio
 Calibrated to clean, modern desktop standards (Linear / Raycast / macOS style).
-No purple/violet tones. Pure neutral slates, crisp sky-blue accents, and zero focus artifacts.
+No purple/violet tones. Pure neutral slates, crisp sky-blue accents, zero focus artifacts.
 """
 
 MODERN_DARK_THEME = """
@@ -85,7 +85,7 @@ QFrame.drop-zone, QFrame#DropZone {
     background-color: #0F172A;
     border: 2px dashed #334155;
     border-radius: 14px;
-    min-height: 140px;
+    min-height: 135px;
 }
 QFrame.drop-zone:hover, QFrame#DropZone:hover {
     background-color: #131E33;
@@ -117,7 +117,18 @@ QLabel.tool-badge {
     border: 1px solid #334155;
 }
 
-/* Lists & File Queues - Fix for white box bug */
+/* Page Card in Page Organizer */
+QFrame.page-card {
+    background-color: #0F172A;
+    border: 1px solid #1E293B;
+    border-radius: 10px;
+}
+QFrame.page-card:hover {
+    border-color: #0284C7;
+    background-color: #131E33;
+}
+
+/* Lists & File Queues */
 QListWidget, QListView, QTreeView, QTableView {
     background-color: #0F172A;
     border: 1px solid #1E293B;
@@ -146,7 +157,7 @@ QListWidget::item:selected {
     color: #FFFFFF;
 }
 
-/* Action Buttons (Tactile click feedback, no dotted outline) */
+/* Action Buttons */
 QPushButton {
     outline: none;
 }
@@ -216,11 +227,25 @@ QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus, QTextEdi
     background-color: #0F172A;
 }
 
+/* SpinBox arrows */
+QSpinBox::up-button, QSpinBox::down-button,
+QDoubleSpinBox::up-button, QDoubleSpinBox::down-button {
+    background-color: #1E293B;
+    border: 1px solid #334155;
+    border-radius: 3px;
+    width: 16px;
+}
+QSpinBox::up-button:hover, QSpinBox::down-button:hover,
+QDoubleSpinBox::up-button:hover, QDoubleSpinBox::down-button:hover {
+    background-color: #334155;
+}
+
 /* Radios and Checkboxes */
 QRadioButton {
     spacing: 8px;
     font-size: 13px;
     color: #F8FAFC;
+    outline: none;
 }
 QRadioButton::indicator {
     width: 16px;
@@ -241,6 +266,7 @@ QCheckBox {
     spacing: 8px;
     font-size: 13px;
     color: #F8FAFC;
+    outline: none;
 }
 QCheckBox::indicator {
     width: 16px;
@@ -304,6 +330,56 @@ QScrollBar::handle:vertical:hover {
 }
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
     height: 0px;
+}
+
+QScrollBar:horizontal {
+    background: transparent;
+    height: 6px;
+    margin: 0px;
+}
+QScrollBar::handle:horizontal {
+    background: #334155;
+    min-width: 24px;
+    border-radius: 3px;
+}
+QScrollBar::handle:horizontal:hover {
+    background: #475569;
+}
+QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
+    width: 0px;
+}
+
+/* Dialogs & MessageBoxes */
+QDialog, QMessageBox {
+    background-color: #0F172A;
+    color: #F8FAFC;
+}
+QMessageBox QLabel {
+    color: #F8FAFC;
+    font-size: 13px;
+}
+QMessageBox QPushButton {
+    background-color: #0284C7;
+    color: #FFFFFF;
+    border: 1px solid #0369A1;
+    border-radius: 6px;
+    padding: 6px 18px;
+    font-weight: 600;
+    outline: none;
+    min-width: 70px;
+}
+QMessageBox QPushButton:hover {
+    background-color: #0369A1;
+}
+
+/* ToolTip */
+QToolTip {
+    background-color: #0F172A;
+    color: #F8FAFC;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 11px;
 }
 """
 
@@ -389,7 +465,7 @@ QFrame.drop-zone, QFrame#DropZone {
     background-color: #FFFFFF;
     border: 2px dashed #CBD5E1;
     border-radius: 14px;
-    min-height: 140px;
+    min-height: 135px;
 }
 QFrame.drop-zone:hover, QFrame#DropZone:hover {
     background-color: #F0F9FF;
@@ -419,6 +495,17 @@ QLabel.tool-badge {
     background-color: #E0F2FE;
     color: #0369A1;
     border: 1px solid #BAE6FD;
+}
+
+/* Page Card in Page Organizer */
+QFrame.page-card {
+    background-color: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+}
+QFrame.page-card:hover {
+    border-color: #0284C7;
+    background-color: #F8FAFC;
 }
 
 /* Lists & File Queues */
@@ -519,11 +606,25 @@ QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus, QTextEdi
     background-color: #F8FAFC;
 }
 
+/* SpinBox arrows */
+QSpinBox::up-button, QSpinBox::down-button,
+QDoubleSpinBox::up-button, QDoubleSpinBox::down-button {
+    background-color: #F1F5F9;
+    border: 1px solid #CBD5E1;
+    border-radius: 3px;
+    width: 16px;
+}
+QSpinBox::up-button:hover, QSpinBox::down-button:hover,
+QDoubleSpinBox::up-button:hover, QDoubleSpinBox::down-button:hover {
+    background-color: #E2E8F0;
+}
+
 /* Radios and Checkboxes */
 QRadioButton {
     spacing: 8px;
     font-size: 13px;
     color: #0F172A;
+    outline: none;
 }
 QRadioButton::indicator {
     width: 16px;
@@ -544,6 +645,7 @@ QCheckBox {
     spacing: 8px;
     font-size: 13px;
     color: #0F172A;
+    outline: none;
 }
 QCheckBox::indicator {
     width: 16px;
@@ -607,5 +709,55 @@ QScrollBar::handle:vertical:hover {
 }
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
     height: 0px;
+}
+
+QScrollBar:horizontal {
+    background: transparent;
+    height: 6px;
+    margin: 0px;
+}
+QScrollBar::handle:horizontal {
+    background: #CBD5E1;
+    min-width: 24px;
+    border-radius: 3px;
+}
+QScrollBar::handle:horizontal:hover {
+    background: #94A3B8;
+}
+QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
+    width: 0px;
+}
+
+/* Dialogs & MessageBoxes */
+QDialog, QMessageBox {
+    background-color: #FFFFFF;
+    color: #0F172A;
+}
+QMessageBox QLabel {
+    color: #0F172A;
+    font-size: 13px;
+}
+QMessageBox QPushButton {
+    background-color: #0284C7;
+    color: #FFFFFF;
+    border: 1px solid #0369A1;
+    border-radius: 6px;
+    padding: 6px 18px;
+    font-weight: 600;
+    outline: none;
+    min-width: 70px;
+}
+QMessageBox QPushButton:hover {
+    background-color: #0369A1;
+}
+
+/* ToolTip */
+QToolTip {
+    background-color: #FFFFFF;
+    color: #0F172A;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 11px;
 }
 """

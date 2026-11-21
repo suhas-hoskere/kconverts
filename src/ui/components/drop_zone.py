@@ -22,38 +22,60 @@ class DropZoneWidget(QFrame):
         self.setAcceptDrops(True)
         self.file_filter = file_filter
         self.allow_multiple = allow_multiple
-        self.setMinimumHeight(150)
+        self.initial_title = title
+        self.initial_subtitle = subtitle
+        self.setMinimumHeight(135)
 
         layout = QVBoxLayout(self)
         layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.setContentsMargins(32, 24, 32, 24)
-        layout.setSpacing(8)
+        layout.setContentsMargins(24, 16, 24, 16)
+        layout.setSpacing(6)
 
-        icon_label = QLabel("📁")
-        icon_label.setStyleSheet("font-size: 32px; background: transparent; padding-bottom: 2px;")
-        icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(icon_label)
+        self.icon_label = QLabel("📁")
+        self.icon_label.setStyleSheet("font-size: 28px; background: transparent; padding-bottom: 2px;")
+        self.icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(self.icon_label)
 
         self.title_label = QLabel(title)
         self.title_label.setProperty("class", "tool-title")
-        self.title_label.setStyleSheet("font-size: 15px; font-weight: 700; background: transparent;")
+        self.title_label.setStyleSheet("font-size: 14px; font-weight: 700; background: transparent;")
         self.title_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(self.title_label)
 
-        sub_label = QLabel(subtitle)
-        sub_label.setProperty("class", "tool-desc")
-        sub_label.setStyleSheet("font-size: 12px; color: #94A3B8; background: transparent;")
-        sub_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(sub_label)
+        self.sub_label = QLabel(subtitle)
+        self.sub_label.setProperty("class", "tool-desc")
+        self.sub_label.setStyleSheet("font-size: 12px; color: #94A3B8; background: transparent;")
+        self.sub_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(self.sub_label)
 
-        browse_btn = QPushButton("Browse Files")
-        browse_btn.setProperty("class", "secondary-btn")
-        browse_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
-        browse_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        browse_btn.setFixedWidth(140)
-        browse_btn.setFixedHeight(34)
-        browse_btn.clicked.connect(self._open_file_dialog)
-        layout.addWidget(browse_btn, alignment=Qt.AlignmentFlag.AlignCenter)
+        self.browse_btn = QPushButton("Browse Files")
+        self.browse_btn.setProperty("class", "secondary-btn")
+        self.browse_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
+        self.browse_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.browse_btn.setFixedWidth(130)
+        self.browse_btn.setFixedHeight(32)
+        self.browse_btn.clicked.connect(self._open_file_dialog)
+        layout.addWidget(self.browse_btn, alignment=Qt.AlignmentFlag.AlignCenter)
+
+    def set_loaded_file(self, file_path: str):
+        if not file_path or not os.path.exists(file_path):
+            return
+        filename = os.path.basename(file_path)
+        size_mb = os.path.getsize(file_path) / (1024 * 1024)
+        size_str = f"{size_mb:.2f} MB" if size_mb >= 1.0 else f"{size_mb*1024:.0f} KB"
+        
+        self.icon_label.setText("📄")
+        self.title_label.setText(f"Loaded: {filename}")
+        self.title_label.setStyleSheet("font-size: 14px; font-weight: 700; color: #38BDF8; background: transparent;")
+        self.sub_label.setText(f"{size_str}  •  Ready to process  •  Click below to change file")
+        self.browse_btn.setText("Change File")
+
+    def reset(self):
+        self.icon_label.setText("📁")
+        self.title_label.setText(self.initial_title)
+        self.title_label.setStyleSheet("font-size: 14px; font-weight: 700; background: transparent;")
+        self.sub_label.setText(self.initial_subtitle)
+        self.browse_btn.setText("Browse Files")
 
     def dragEnterEvent(self, event: QDragEnterEvent):
         if event.mimeData().hasUrls():
@@ -81,6 +103,7 @@ class DropZoneWidget(QFrame):
         if paths:
             if not self.allow_multiple:
                 paths = [paths[0]]
+                self.set_loaded_file(paths[0])
             self.files_selected.emit(paths)
 
     def _open_file_dialog(self):
@@ -91,4 +114,6 @@ class DropZoneWidget(QFrame):
             files = [file] if file else []
 
         if files:
+            if not self.allow_multiple:
+                self.set_loaded_file(files[0])
             self.files_selected.emit(files)

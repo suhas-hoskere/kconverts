@@ -21,7 +21,6 @@ class FlattenToolView(BaseToolView):
             subtitle="Lock in filled forms, annotations, and signatures",
             allow_multiple=False
         )
-        self.drop_zone.setFixedHeight(120)
         self.drop_zone.files_selected.connect(self._on_file_selected)
         self.content_layout.addWidget(self.drop_zone)
 

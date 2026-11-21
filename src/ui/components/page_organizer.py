@@ -5,7 +5,7 @@ from PyQt6.QtWidgets import (
     QScrollArea, QGridLayout, QFrame
 )
 from PyQt6.QtCore import Qt, pyqtSignal, QByteArray
-from PyQt6.QtGui import QPixmap, QTransform
+from PyQt6.QtGui import QPixmap, QTransform, QCursor
 from src.engine.organizer import render_page_thumbnail, get_pdf_page_count
 
 
@@ -21,13 +21,7 @@ class PageCard(QFrame):
         self.rotation = 0
         self.base_pixmap = pixmap
         self.setFixedSize(160, 240)
-        self.setStyleSheet("""
-            QFrame {
-                background-color: #1E293B;
-                border: 1px solid #334155;
-                border-radius: 8px;
-            }
-        """)
+        self.setProperty("class", "page-card")
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(8, 8, 8, 8)
@@ -42,15 +36,19 @@ class PageCard(QFrame):
 
         rot_btn = QPushButton("↻")
         rot_btn.setToolTip("Rotate 90° Clockwise")
-        rot_btn.setFixedSize(24, 24)
-        rot_btn.setStyleSheet("background: #334155; color: #F8FAFC; border-radius: 4px; border: none; font-size: 14px;")
+        rot_btn.setFixedSize(26, 26)
+        rot_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        rot_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
+        rot_btn.setStyleSheet("QPushButton { background: #1E293B; color: #F8FAFC; border-radius: 4px; border: 1px solid #334155; font-size: 14px; } QPushButton:hover { background: #0284C7; border-color: #38BDF8; }")
         rot_btn.clicked.connect(self._on_rotate)
         top_bar.addWidget(rot_btn)
 
         del_btn = QPushButton("✕")
         del_btn.setToolTip("Remove Page")
-        del_btn.setFixedSize(24, 24)
-        del_btn.setStyleSheet("background: #EF4444; color: #F8FAFC; border-radius: 4px; border: none; font-size: 11px;")
+        del_btn.setFixedSize(26, 26)
+        del_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        del_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
+        del_btn.setStyleSheet("QPushButton { background: #7F1D1D; color: #F8FAFC; border-radius: 4px; border: 1px solid #991B1B; font-size: 11px; } QPushButton:hover { background: #DC2626; border-color: #EF4444; }")
         del_btn.clicked.connect(lambda: self.delete_clicked.emit(self.original_index))
         top_bar.addWidget(del_btn)
         layout.addLayout(top_bar)
@@ -66,15 +64,19 @@ class PageCard(QFrame):
         bottom_bar = QHBoxLayout()
         left_btn = QPushButton("◀")
         left_btn.setToolTip("Move Earlier")
-        left_btn.setFixedHeight(22)
-        left_btn.setStyleSheet("background: #334155; color: #F8FAFC; border-radius: 4px; border: none;")
+        left_btn.setFixedHeight(24)
+        left_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        left_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
+        left_btn.setStyleSheet("QPushButton { background: #1E293B; color: #F8FAFC; border-radius: 4px; border: 1px solid #334155; } QPushButton:hover { background: #0284C7; border-color: #38BDF8; }")
         left_btn.clicked.connect(lambda: self.move_left_clicked.emit(self.original_index))
         bottom_bar.addWidget(left_btn)
 
         right_btn = QPushButton("▶")
         right_btn.setToolTip("Move Later")
-        right_btn.setFixedHeight(22)
-        right_btn.setStyleSheet("background: #334155; color: #F8FAFC; border-radius: 4px; border: none;")
+        right_btn.setFixedHeight(24)
+        right_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        right_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
+        right_btn.setStyleSheet("QPushButton { background: #1E293B; color: #F8FAFC; border-radius: 4px; border: 1px solid #334155; } QPushButton:hover { background: #0284C7; border-color: #38BDF8; }")
         right_btn.clicked.connect(lambda: self.move_right_clicked.emit(self.original_index))
         bottom_bar.addWidget(right_btn)
         layout.addLayout(bottom_bar)

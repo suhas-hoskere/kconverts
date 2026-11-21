@@ -6,7 +6,7 @@ from PyQt6.QtWidgets import (
     QColorDialog, QFileDialog, QMessageBox, QInputDialog, QListWidget
 )
 from PyQt6.QtCore import Qt, QPoint, QRect, pyqtSignal
-from PyQt6.QtGui import QPixmap, QImage, QPainter, QColor, QPen, QBrush
+from PyQt6.QtGui import QPixmap, QImage, QPainter, QColor, QPen, QBrush, QCursor
 
 from src.ui.tools.base_tool import BaseToolView
 from src.ui.components.drop_zone import DropZoneWidget
@@ -142,7 +142,6 @@ class EditPdfToolView(BaseToolView):
             subtitle="Interactive visual editor for text, shapes, redaction and stamps",
             allow_multiple=False
         )
-        self.drop_zone.setFixedHeight(110)
         self.drop_zone.files_selected.connect(self._on_file_selected)
         self.content_layout.addWidget(self.drop_zone)
 
@@ -167,6 +166,8 @@ class EditPdfToolView(BaseToolView):
 
         self.prev_btn = QPushButton("◄ Prev")
         self.prev_btn.setProperty("class", "secondary-btn")
+        self.prev_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.prev_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
         self.prev_btn.setFixedWidth(75)
         self.prev_btn.clicked.connect(self._prev_page)
         tb_layout.addWidget(self.prev_btn)
@@ -177,6 +178,8 @@ class EditPdfToolView(BaseToolView):
 
         self.next_btn = QPushButton("Next ►")
         self.next_btn.setProperty("class", "secondary-btn")
+        self.next_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.next_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
         self.next_btn.setFixedWidth(75)
         self.next_btn.clicked.connect(self._next_page)
         tb_layout.addWidget(self.next_btn)
@@ -204,12 +207,16 @@ class EditPdfToolView(BaseToolView):
 
         undo_btn = QPushButton("↩ Undo")
         undo_btn.setProperty("class", "secondary-btn")
+        undo_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        undo_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
         undo_btn.setFixedWidth(75)
         undo_btn.clicked.connect(self._undo_last_annotation)
         tb_layout.addWidget(undo_btn)
 
         clear_btn = QPushButton("🗑 Clear Page")
         clear_btn.setProperty("class", "secondary-btn")
+        clear_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        clear_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
         clear_btn.setFixedWidth(100)
         clear_btn.clicked.connect(self._clear_page_annotations)
         tb_layout.addWidget(clear_btn)

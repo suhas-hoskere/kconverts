@@ -1,4 +1,6 @@
 import os
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QCursor
 from PyQt6.QtWidgets import (
     QMessageBox, QFileDialog, QLabel, QFrame, QVBoxLayout,
     QHBoxLayout, QLineEdit, QFormLayout, QPushButton
@@ -24,7 +26,6 @@ class MetadataToolView(BaseToolView):
             subtitle="Select a PDF to inspect its document properties",
             allow_multiple=False
         )
-        self.drop_zone.setFixedHeight(120)
         self.drop_zone.files_selected.connect(self._on_file_selected)
         self.content_layout.addWidget(self.drop_zone)
 
@@ -73,6 +74,8 @@ class MetadataToolView(BaseToolView):
         btn_row.addStretch()
         clear_btn = QPushButton("Clear All Metadata")
         clear_btn.setProperty("class", "secondary-btn")
+        clear_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        clear_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
         clear_btn.setFixedWidth(160)
         clear_btn.clicked.connect(self._clear_fields)
         btn_row.addWidget(clear_btn)

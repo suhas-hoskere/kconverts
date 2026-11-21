@@ -24,7 +24,6 @@ class GrayscaleToolView(BaseToolView):
             subtitle="Remove color to shrink file sizes and save ink",
             allow_multiple=False
         )
-        self.drop_zone.setFixedHeight(120)
         self.drop_zone.files_selected.connect(self._on_file_selected)
         self.content_layout.addWidget(self.drop_zone)
 
