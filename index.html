@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FileHub PDF Studio — 100% Offline & Free Desktop PDF Suite</title>
+  <meta name="description" content="All-in-one offline PDF powerhouse. Merge, convert to Word/Excel/PPTX, OCR, edit, sign, and protect documents locally with zero cloud uploads. Try our free browser demo or download the full desktop suite.">
+  
+  <!-- Inter & JetBrains Mono Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+  <!-- PDF-Lib for Client-Side in-browser demo -->
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+
+  <style>
+    :root {
+      --bg-base: #0A0E17;
+      --bg-surface: #0F172A;
+      --bg-surface-elevated: #162032;
+      --border-subtle: #1E293B;
+      --border-hover: #334155;
+      --accent: #0284C7;
+      --accent-hover: #0369A1;
+      --accent-glow: #38BDF8;
+      --text-main: #F8FAFC;
+      --text-muted: #94A3B8;
+      --text-dim: #64748B;
+      --success-bg: #064E3B;
+      --success-text: #34D399;
+      --danger: #EF4444;
+      --radius: 12px;
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', Consolas, monospace;
+    }
+
+    * {
+      box-navigation: none;
+      outline: none;
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.6;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Container */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Navbar */
+    header.navbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(12px);
+      background-color: rgba(15, 23, 42, 0.85);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 68px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text-main);
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.3px;
+    }
+    .brand-icon {
+      font-size: 26px;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      list-style: none;
+    }
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      transition: color 0.15s ease;
+    }
+    .nav-links a:hover {
+      color: var(--accent-glow);
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 22px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+    }
+    .btn-primary {
+      background-color: var(--accent);
+      color: #FFFFFF;
+      border-color: #0369A1;
+      box-shadow: 0 2px 10px rgba(2, 132, 199, 0.35);
+    }
+    .btn-primary:hover {
+      background-color: var(--accent-hover);
+      border-color: var(--accent-glow);
+      transform: translateY(-1px);
+    }
+    .btn-secondary {
+      background-color: var(--bg-surface-elevated);
+      color: var(--text-main);
+      border-color: var(--border-hover);
+    }
+    .btn-secondary:hover {
+      background-color: #1E293B;
+      color: var(--accent-glow);
+      border-color: var(--accent);
+    }
+    .btn-lg {
+      padding: 14px 28px;
+      font-size: 16px;
+      font-weight: 700;
+      border-radius: 10px;
+    }
+
+    /* Badge */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+    .badge-success {
+      background-color: var(--success-bg);
+      color: var(--success-text);
+      border: 1px solid #059669;
+    }
+    .badge-accent {
+      background-color: rgba(2, 132, 199, 0.15);
+      color: var(--accent-glow);
+      border: 1px solid var(--accent);
+    }
+
+    /* Hero Section */
+    .hero {
+      padding: 80px 0 60px;
+      text-align: center;
+      position: relative;
+    }
+    .hero-pill {
+      margin-bottom: 24px;
+    }
+    .hero h1 {
+      font-size: 50px;
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -1.2px;
+      margin-bottom: 20px;
+      max-width: 860px;
+      margin-left: auto;
+      margin-right: auto;
+      background: linear-gradient(180deg, #FFFFFF 0%, #CBD5E1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero p {
+      font-size: 18px;
+      color: var(--text-muted);
+      max-width: 680px;
+      margin: 0 auto 36px;
+    }
+    .hero-ctas {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 40px;
+    }
+    .hero-meta {
+      font-size: 13px;
+      color: var(--text-dim);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    /* App Preview / Frame */
+    .app-preview-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 32px;
+      margin-top: 40px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+    }
+
+    /* Web Tool (Cheap Copy) Section */
+    .web-tool-section {
+      padding: 80px 0;
+      border-top: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+      background: radial-gradient(circle at 50% 0%, rgba(2, 132, 199, 0.08) 0%, transparent 60%);
+    }
+    .section-header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+    .section-header h2 {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.6px;
+      margin-bottom: 12px;
+    }
+    .section-header p {
+      color: var(--text-muted);
+      font-size: 16px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .tool-box {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      overflow: hidden;
+      max-width: 900px;
+      margin: 0 auto;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    }
+    .tool-nav {
+      display: flex;
+      background-color: var(--bg-surface-elevated);
+      border-bottom: 1px solid var(--border-subtle);
+      overflow-x: auto;
+    }
+    .tool-tab {
+      padding: 14px 24px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 2px solid transparent;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .tool-tab:hover {
+      color: var(--text-main);
+      background-color: rgba(255,255,255,0.02);
+    }
+    .tool-tab.active {
+      color: var(--accent-glow);
+      border-bottom-color: var(--accent-glow);
+      background-color: rgba(2, 132, 199, 0.08);
+    }
+
+    .tool-content {
+      padding: 32px;
+    }
+    .upgrade-callout {
+      background-color: rgba(2, 132, 199, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 10px;
+      padding: 14px 20px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .upgrade-callout-text {
+      font-size: 13px;
+      color: #BAE6FD;
+    }
+    .upgrade-callout-text strong {
+      color: #FFFFFF;
+    }
+
+    /* Web Dropzone */
+    .web-dropzone {
+      border: 2px dashed var(--border-hover);
+      border-radius: 12px;
+      padding: 36px 20px;
+      text-align: center;
+      background-color: rgba(22, 32, 50, 0.5);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+    .web-dropzone:hover, .web-dropzone.dragover {
+      border-color: var(--accent);
+      background-color: rgba(2, 132, 199, 0.08);
+    }
+    .web-dropzone input[type="file"] {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .web-dropzone-icon {
+      font-size: 36px;
+      margin-bottom: 8px;
+    }
+    .web-dropzone-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+    .web-dropzone-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .tool-controls {
+      margin-top: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .file-status {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent-glow);
+    }
+
+    /* All 32 Tools Showcase */
+    .showcase {
+      padding: 80px 0;
+    }
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 36px;
+    }
+    .filter-chip {
+      padding: 8px 18px;
+      border-radius: 20px;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-surface);
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .filter-chip:hover {
+      background-color: var(--bg-surface-elevated);
+      color: var(--text-main);
+      border-color: var(--border-hover);
+    }
+    .filter-chip.active {
+      background-color: var(--accent);
+      color: #FFFFFF;
+      border-color: var(--accent-glow);
+    }
+
+    .search-input-wrap {
+      max-width: 440px;
+      margin: 0 auto 36px;
+    }
+    .search-input {
+      width: 100%;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 12px 18px;
+      color: var(--text-main);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    .search-input:focus {
+      border-color: var(--accent-glow);
+    }
+
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 18px;
+    }
+    .tool-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius);
+      padding: 20px;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tool-card:hover {
+      background-color: var(--bg-surface-elevated);
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .card-icon {
+      font-size: 24px;
+    }
+    .card-badge {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background-color: var(--bg-surface-elevated);
+      color: var(--accent-glow);
+      border: 1px solid var(--border-hover);
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .card-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    /* Comparison Table */
+    .comparison {
+      padding: 80px 0;
+      border-top: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+      background-color: #0B0F19;
+    }
+    .comp-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 32px;
+      background-color: var(--bg-surface);
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+    }
+    .comp-table th, .comp-table td {
+      padding: 16px 20px;
+      text-align: left;
+      font-size: 14px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .comp-table th {
+      background-color: var(--bg-surface-elevated);
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .comp-table tr:last-child td {
+      border-bottom: none;
+    }
+    .check {
+      color: #34D399;
+      font-weight: bold;
+    }
+    .cross {
+      color: #EF4444;
+      font-weight: bold;
+    }
+
+    /* Download Banner */
+    .download-section {
+      padding: 100px 0;
+      text-align: center;
+    }
+    .download-box {
+      background: linear-gradient(180deg, #0F172A 0%, #162032 100%);
+      border: 1px solid var(--border-hover);
+      border-radius: 20px;
+      padding: 60px 32px;
+      max-width: 840px;
+      margin: 0 auto;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    }
+    .download-box h2 {
+      font-size: 38px;
+      font-weight: 800;
+      margin-bottom: 16px;
+      letter-spacing: -0.8px;
+    }
+    .download-box p {
+      color: var(--text-muted);
+      font-size: 16px;
+      max-width: 580px;
+      margin: 0 auto 36px;
+    }
+    .code-box {
+      background-color: #0A0E17;
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 14px 20px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: #38BDF8;
+      max-width: 540px;
+      margin: 24px auto 0;
+      text-align: left;
+      overflow-x: auto;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border-subtle);
+      padding: 40px 0;
+      background-color: var(--bg-surface);
+      font-size: 13px;
+      color: var(--text-dim);
+    }
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .footer-links {
+      display: flex;
+      gap: 20px;
+    }
+    .footer-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+    }
+    .footer-links a:hover {
+      color: var(--accent-glow);
+    }
+
+    @media (max-width: 768px) {
+      .hero h1 { font-size: 36px; }
+      .nav-links { display: none; }
+      .comp-table { font-size: 12px; }
+      .comp-table th, .comp-table td { padding: 10px 12px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#" class="brand">
+        <span class="brand-icon">📑</span>
+        <span>FileHub PDF Studio</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="#web-demo">Web Tools (Demo)</a></li>
+        <li><a href="#features">All 32 Tools</a></li>
+        <li><a href="#comparison">Desktop vs Web</a></li>
+        <li><a href="#download">Download</a></li>
+      </ul>
+      <div class="nav-actions">
+        <a href="https://github.com/suhas-hoskere/kconverts" target="_blank" class="btn btn-secondary">★ GitHub</a>
+        <a href="#download" class="btn btn-primary">Download Free ↓</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="container">
+      <div class="hero-pill">
+        <span class="badge badge-success">● 100% Offline • Zero Cloud Uploads • Free Forever</span>
+      </div>
+      <h1>The Complete Offline PDF Powerhouse on Your Desktop</h1>
+      <p>
+        Process, convert, organize, and edit your sensitive documents with zero file size limits, zero subscriptions, and complete RAM privacy. 
+        Try our lightweight web demo below or get the full desktop suite.
+      </p>
+      <div class="hero-ctas">
+        <a href="#download" class="btn btn-primary btn-lg">
+          <span>⤓ Download for Windows</span>
+          <span style="font-size: 12px; opacity: 0.85; margin-left: 4px;">(64-bit • Free)</span>
+        </a>
+        <a href="#web-demo" class="btn btn-secondary btn-lg">Try Web Demo ↓</a>
+      </div>
+      <div class="hero-meta">
+        <span>✓ 32 Core PDF Tools</span>
+        <span>✓ No Cloud Server Uploads</span>
+        <span>✓ Neural OCR & Office Conversion</span>
+        <span>✓ True Forensic Redaction</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive In-Browser "Cheap Copy" Demo -->
+  <section id="web-demo" class="web-tool-section">
+    <div class="container">
+      <div class="section-header">
+        <span class="badge badge-accent" style="margin-bottom: 12px;">Lightweight In-Browser Demo</span>
+        <h2>Try Basic Web Tools Right Here</h2>
+        <p>A quick browser-based preview of FileHub. Processes basic operations client-side in your browser using WebAssembly.</p>
+      </div>
+
+      <div class="tool-box">
+        <!-- Tool Tabs -->
+        <div class="tool-nav">
+          <button class="tool-tab active" onclick="switchTool('merge')">📑 Merge PDFs</button>
+          <button class="tool-tab" onclick="switchTool('rotate')">🔄 Rotate PDF</button>
+          <button class="tool-tab" onclick="switchTool('img2pdf')">📸 Images to PDF</button>
+          <button class="tool-tab" onclick="switchTool('split')">✂️ Split Pages</button>
+        </div>
+
+        <div class="tool-content">
+          <!-- Upgrade Callout Banner -->
+          <div class="upgrade-callout">
+            <div class="upgrade-callout-text">
+              <strong>⚠️ Browser Version Notice:</strong> Memory-limited to small documents. Want 500MB+ batch files, Neural OCR, Word/Excel/PPTX conversions, and military AES-256 encryption?
+            </div>
+            <a href="#download" class="btn btn-primary" style="padding: 6px 14px; font-size: 12px;">Get Desktop App Free →</a>
+          </div>
+
+          <!-- Tool 1: Merge -->
+          <div id="view-merge" class="tool-view">
+            <div class="web-dropzone" id="dz-merge">
+              <input type="file" id="input-merge" multiple accept=".pdf" onchange="handleMergeFiles(this.files)">
+              <div class="web-dropzone-icon">📥</div>
+              <div class="web-dropzone-title">Click or Drag PDF files here to merge</div>
+              <div class="web-dropzone-sub">Supports 2 or more PDFs • Merges locally in your browser</div>
+            </div>
+            <div class="tool-controls">
+              <div id="status-merge" class="file-status">No files chosen yet</div>
+              <button class="btn btn-primary" id="btn-merge" onclick="runMerge()" disabled>Merge & Download PDF</button>
+            </div>
+          </div>
+
+          <!-- Tool 2: Rotate -->
+          <div id="view-rotate" class="tool-view" style="display: none;">
+            <div class="web-dropzone" id="dz-rotate">
+              <input type="file" id="input-rotate" accept=".pdf" onchange="handleRotateFile(this.files[0])">
+              <div class="web-dropzone-icon">🔄</div>
+              <div class="web-dropzone-title">Select a PDF file to rotate</div>
+              <div class="web-dropzone-sub">Permanently adjust page rotation</div>
+            </div>
+            <div class="tool-controls">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <label style="font-size: 13px; color: var(--text-muted);">Angle:</label>
+                <select id="rot-angle" style="background: var(--bg-surface-elevated); color: #fff; border: 1px solid var(--border-hover); border-radius: 6px; padding: 6px 10px; font-size: 13px;">
+                  <option value="90">90° Clockwise</option>
+                  <option value="180">180° Invert</option>
+                  <option value="270">270° Counter-Clockwise</option>
+                </select>
+                <div id="status-rotate" class="file-status">No file selected</div>
+              </div>
+              <button class="btn btn-primary" id="btn-rotate" onclick="runRotate()" disabled>Rotate & Download</button>
+            </div>
+          </div>
+
+          <!-- Tool 3: Images to PDF -->
+          <div id="view-img2pdf" class="tool-view" style="display: none;">
+            <div class="web-dropzone" id="dz-img">
+              <input type="file" id="input-img" multiple accept="image/png,image/jpeg,image/webp" onchange="handleImageFiles(this.files)">
+              <div class="web-dropzone-icon">🖼️</div>
+              <div class="web-dropzone-title">Select JPG, PNG, or WebP images</div>
+              <div class="web-dropzone-sub">Combine images into a uniform document</div>
+            </div>
+            <div class="tool-controls">
+              <div id="status-img" class="file-status">No images chosen</div>
+              <button class="btn btn-primary" id="btn-img" onclick="runImagesToPdf()" disabled>Create PDF</button>
+            </div>
+          </div>
+
+          <!-- Tool 4: Split -->
+          <div id="view-split" class="tool-view" style="display: none;">
+            <div class="web-dropzone" id="dz-split">
+              <input type="file" id="input-split" accept=".pdf" onchange="handleSplitFile(this.files[0])">
+              <div class="web-dropzone-icon">✂️</div>
+              <div class="web-dropzone-title">Select PDF to extract page range</div>
+              <div class="web-dropzone-sub">Extract specific pages (e.g. 1-3)</div>
+            </div>
+            <div class="tool-controls">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <label style="font-size: 13px; color: var(--text-muted);">Pages:</label>
+                <input type="text" id="split-range" placeholder="e.g. 1-2" style="background: var(--bg-surface-elevated); color: #fff; border: 1px solid var(--border-hover); border-radius: 6px; padding: 6px 12px; font-size: 13px; width: 100px;">
+                <div id="status-split" class="file-status">No file selected</div>
+              </div>
+              <button class="btn btn-primary" id="btn-split" onclick="runSplit()" disabled>Extract & Download</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- All 32 Desktop Tools Showcase -->
+  <section id="features" class="showcase">
+    <div class="container">
+      <div class="section-header">
+        <span class="badge badge-accent" style="margin-bottom: 12px;">Full Feature Arsenal</span>
+        <h2>Explore All 32 Offline Desktop Tools</h2>
+        <p>Everything you need for enterprise PDF management without subscriptions or privacy compromises.</p>
+      </div>
+
+      <!-- Category Filter Pills -->
+      <div class="filter-bar">
+        <button class="filter-chip active" onclick="filterCategory('all')">All Tools (32)</button>
+        <button class="filter-chip" onclick="filterCategory('Organize')">📑 Organize (8)</button>
+        <button class="filter-chip" onclick="filterCategory('Convert')">🔄 Convert (10)</button>
+        <button class="filter-chip" onclick="filterCategory('Optimize')">⚡ Optimize (6)</button>
+        <button class="filter-chip" onclick="filterCategory('Edit')">✏️ Edit (6)</button>
+        <button class="filter-chip" onclick="filterCategory('Security')">🔒 Security (2)</button>
+      </div>
+
+      <!-- Search Input -->
+      <div class="search-input-wrap">
+        <input type="text" id="tool-search" class="search-input" placeholder="🔍 Search any tool (e.g. OCR, word, sign, compress, redact)..." oninput="searchTools(this.value)">
+      </div>
+
+      <!-- Grid of 32 Cards -->
+      <div class="tools-grid" id="tools-container">
+        <!-- Rendered dynamically by JavaScript -->
+      </div>
+    </div>
+  </section>
+
+  <!-- Desktop vs Web Comparison Table -->
+  <section id="comparison" class="comparison">
+    <div class="container">
+      <div class="section-header">
+        <span class="badge badge-accent" style="margin-bottom: 12px;">Architecture Comparison</span>
+        <h2>Desktop Suite vs. In-Browser Web Demo</h2>
+        <p>Why security-conscious professionals and developers choose FileHub Desktop.</p>
+      </div>
+
+      <table class="comp-table">
+        <thead>
+          <tr>
+            <th>Capability / Feature</th>
+            <th>FileHub Web Demo (Cheap Copy)</th>
+            <th style="color: var(--accent-glow);">FileHub Desktop Suite (Full Power)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Privacy & Security</strong></td>
+            <td>Browser Sandbox (JS memory limits)</td>
+            <td class="check">✓ 100% Isolated Local RAM (Zero Network)</td>
+          </tr>
+          <tr>
+            <td><strong>File Size Ceiling</strong></td>
+            <td>10 MB (crashes browser tab on large files)</td>
+            <td class="check">✓ Unlimited (Gigabyte+ Batch Files)</td>
+          </tr>
+          <tr>
+            <td><strong>Number of Tools</strong></td>
+            <td>4 Basic Web Preview Tools</td>
+            <td class="check">✓ 32 Comprehensive Production Engines</td>
+          </tr>
+          <tr>
+            <td><strong>Neural Offline OCR</strong></td>
+            <td class="cross">✗ Not Supported in Web</td>
+            <td class="check">✓ Embedded ONNX Offline Neural Engine</td>
+          </tr>
+          <tr>
+            <td><strong>MS Word / Excel / PPTX Conversions</strong></td>
+            <td class="cross">✗ Not Supported</td>
+            <td class="check">✓ Native COM & Headless Office Pipeline</td>
+          </tr>
+          <tr>
+            <td><strong>True Forensic Redaction</strong></td>
+            <td class="cross">✗ Not Supported</td>
+            <td class="check">✓ Cryptographic Stream Scrubbing</td>
+          </tr>
+          <tr>
+            <td><strong>AES-256 PDF Encryption / Decryption</strong></td>
+            <td class="cross">✗ Not Supported</td>
+            <td class="check">✓ Full AES-256 Standard with Perms</td>
+          </tr>
+          <tr>
+            <td><strong>Pricing & Subscription</strong></td>
+            <td>Free (Preview)</td>
+            <td class="check">✓ 100% Free Forever (Open Source / MIT)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Download Section -->
+  <section id="download" class="download-section">
+    <div class="container">
+      <div class="download-box">
+        <span class="badge badge-success" style="margin-bottom: 16px;">Ready For Production</span>
+        <h2>Download FileHub PDF Studio</h2>
+        <p>Experience ultra-fast, offline, and private document processing on your Windows machine today.</p>
+        
+        <div style="display: flex; justify-content: center; gap: 16px; flex-wrap: wrap;">
+          <a href="https://github.com/suhas-hoskere/kconverts/releases" target="_blank" class="btn btn-primary btn-lg">
+            <span>⤓ Download Windows Release</span>
+          </a>
+          <a href="https://github.com/suhas-hoskere/kconverts" target="_blank" class="btn btn-secondary btn-lg">
+            <span>★ Star on GitHub</span>
+          </a>
+        </div>
+
+        <div class="code-box">
+          <div style="color: var(--text-dim); margin-bottom: 6px;"># Run directly via Python & Git:</div>
+          git clone https://github.com/suhas-hoskere/kconverts.git<br>
+          cd kconverts<br>
+          pip install -r requirements.txt<br>
+          python run.py
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container footer-inner">
+      <div>
+        <strong>FileHub PDF Studio (kconverts)</strong> • 100% Free, Private & Offline Desktop Suite.
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/suhas-hoskere/kconverts" target="_blank">GitHub Repository</a>
+        <a href="https://github.com/suhas-hoskere/kconverts/blob/main/DESIGN.md" target="_blank">Design System</a>
+        <a href="#web-demo">Web Demo</a>
+        <a href="#download">Download</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Web Tools Script & Data Registry -->
+  <script>
+    const TOOLS_DATA = [
+      { id: "merge", title: "Merge PDF", desc: "Combine multiple PDFs into one unified document in any order.", icon: "📑", category: "Organize", keywords: "merge combine join bind" },
+      { id: "split", title: "Split PDF", desc: "Extract separate pages or custom page ranges into individual files.", icon: "✂️", category: "Organize", keywords: "split extract cut separate pages" },
+      { id: "organize", title: "Organize Pages", desc: "Visual drag-and-drop page sorter, delete and rotate individual pages.", icon: "🗂️", category: "Organize", keywords: "organize sort reorder delete rotate thumbnails" },
+      { id: "rotate", title: "Rotate PDF", desc: "Rotate all or specific pages of your PDF document permanently.", icon: "🔄", category: "Organize", keywords: "rotate orientation 90 180 270 clockwise angle" },
+      { id: "crop", title: "Crop PDF", desc: "Trim document margins and adjust visible page boundaries.", icon: "📐", category: "Organize", keywords: "crop trim margin border cut dimensions" },
+      { id: "remove_pages", title: "Remove Pages", desc: "Quickly delete specific pages or ranges from a document.", icon: "🗑️", category: "Organize", keywords: "remove delete discard purge pages" },
+      { id: "extract_pages", title: "Extract Pages", desc: "Extract chosen pages into a new consolidated document.", icon: "📤", category: "Organize", keywords: "extract select pull copy pages" },
+      { id: "nup", title: "N-Up & Booklet", desc: "Tile 2 or 4 pages per sheet for handouts, notes, and booklets.", icon: "📰", category: "Organize", keywords: "nup booklet 2-up 4-up handout study tile sheets" },
+
+      { id: "edit_pdf", title: "Edit PDF", desc: "Visually add text boxes, blackout redaction, whiteout, and images to any page.", icon: "✏️", category: "Edit", keywords: "edit pdf draw text redaction whiteout canvas annotate" },
+      { id: "sign", title: "Sign PDF", desc: "Apply handwritten signature or stamp with verifiable date stamping.", icon: "✒️", category: "Edit", keywords: "sign signature stamp handwritten draw sign document" },
+      { id: "watermark", title: "Watermark", desc: "Stamp custom text watermarks across every page with custom angle & opacity.", icon: "💧", category: "Edit", keywords: "watermark stamp confidential copyright" },
+      { id: "page_numbers", title: "Page Numbers", desc: "Add custom page numbers with selectable positions and formatting.", icon: "🔢", category: "Edit", keywords: "page numbers header footer pagination" },
+      { id: "metadata", title: "Edit Metadata", desc: "Inspect, update, or strip document author, title, keywords, and properties.", icon: "🏷️", category: "Edit", keywords: "metadata properties author title subject keywords creator info" },
+      { id: "compare", title: "Compare PDFs", desc: "Compare two revisions of a PDF and generate an audit diff report.", icon: "⚖️", category: "Edit", keywords: "compare diff revision changes version check audit" },
+
+      { id: "compress", title: "Compress PDF", desc: "Reduce PDF file size while keeping maximal visual quality.", icon: "🗜️", category: "Optimize", keywords: "compress shrink reduce size optimize stream" },
+      { id: "repair", title: "Repair PDF", desc: "Recover corrupted PDF streams and rebuild broken XREF tables.", icon: "🩹", category: "Optimize", keywords: "repair fix corrupt damaged rebuild xref restore" },
+      { id: "flatten", title: "Flatten PDF", desc: "Bake annotations, form fields, and signatures permanently into content.", icon: "📄", category: "Optimize", keywords: "flatten lock forms bake annotations permanent" },
+      { id: "grayscale", title: "Grayscale / B&W", desc: "Convert color documents into crisp monochrome for archiving and ink saving.", icon: "⚫", category: "Optimize", keywords: "grayscale black white monochrome ink save" },
+      { id: "invert", title: "Invert Colors", desc: "Invert PDF colors into high-contrast dark mode for night reading.", icon: "🌓", category: "Optimize", keywords: "invert dark mode night reading white black contrast" },
+      { id: "pdfa", title: "PDF/A Standard", desc: "Standardize document for long-term ISO archival preservation.", icon: "🏛️", category: "Optimize", keywords: "pdfa iso archival preserve long-term compliance" },
+
+      { id: "pdf_to_word", title: "PDF to Word", desc: "Convert PDF documents to editable Microsoft Word (.docx) files.", icon: "📝", category: "Convert", keywords: "pdf to word docx editable text doc" },
+      { id: "word_to_pdf", title: "Word to PDF", desc: "Convert DOCX files directly to clean, standard PDF documents.", icon: "📄", category: "Convert", keywords: "word to pdf docx to pdf convert" },
+      { id: "pdf_to_excel", title: "PDF to Excel", desc: "Extract financial tables and data directly into Excel (.xlsx) spreadsheets.", icon: "📊", category: "Convert", keywords: "pdf to excel xlsx sheets spreadsheet table" },
+      { id: "excel_to_pdf", title: "Excel to PDF", desc: "Convert Excel (.xlsx, .xls) workbooks into formatted PDF documents.", icon: "📈", category: "Convert", keywords: "excel to pdf xlsx to pdf sheets spreadsheet" },
+      { id: "pdf_to_pptx", title: "PDF to PowerPoint", desc: "Convert PDF documents into editable Microsoft PowerPoint (.pptx) slides.", icon: "📽️", category: "Convert", keywords: "pdf to pptx powerpoint slides presentation" },
+      { id: "pptx_to_pdf", title: "PowerPoint to PDF", desc: "Convert PowerPoint (.pptx, .ppt) decks into standard PDF presentations.", icon: "📑", category: "Convert", keywords: "pptx to pdf powerpoint to pdf convert slides" },
+      { id: "pdf_to_images", title: "PDF to Images", desc: "Convert every page into high-resolution PNG/JPEG or extract raw photos.", icon: "🖼️", category: "Convert", keywords: "pdf to jpg png image picture photos extract images" },
+      { id: "images_to_pdf", title: "Images to PDF", desc: "Combine JPG, PNG, WebP images into a single cohesive PDF.", icon: "📸", category: "Convert", keywords: "images to pdf photos to pdf jpg to pdf" },
+      { id: "ocr", title: "OCR & Text", desc: "Offline neural OCR and layout text extraction from scanned pages.", icon: "👁️", category: "Convert", keywords: "ocr scan optical character recognition text extract" },
+      { id: "searchable_pdf", title: "Searchable PDF", desc: "Embed an invisible OCR text layer to make scanned PDFs searchable.", icon: "🔍", category: "Convert", keywords: "searchable pdf ocr layer findable ctrl+f selectable text" },
+
+      { id: "protect", title: "Protect PDF", desc: "Encrypt your document with AES-256 standard and set permissions.", icon: "🔒", category: "Security", keywords: "protect password encrypt secure lock" },
+      { id: "unlock", title: "Unlock PDF", desc: "Remove passwords and editing restrictions from an encrypted PDF.", icon: "🔓", category: "Security", keywords: "unlock decrypt remove password unprotect" }
+    ];
+
+    let currentCategory = "all";
+    let currentQuery = "";
+
+    function renderTools() {
+      const container = document.getElementById("tools-container");
+      const filtered = TOOLS_DATA.filter(t => {
+        const catMatch = currentCategory === "all" || t.category === currentCategory;
+        const textMatch = !currentQuery || 
+          `${t.title} ${t.desc} ${t.keywords} ${t.category}`.toLowerCase().includes(currentQuery);
+        return catMatch && textMatch;
+      });
+
+      container.innerHTML = filtered.map(t => `
+        <div class="tool-card">
+          <div class="card-top">
+            <span class="card-icon">${t.icon}</span>
+            <span class="card-badge">${t.category}</span>
+          </div>
+          <div class="card-title">${t.title}</div>
+          <div class="card-desc">${t.desc}</div>
+        </div>
+      `).join("");
+    }
+
+    function filterCategory(cat) {
+      currentCategory = cat;
+      document.querySelectorAll(".filter-chip").forEach(btn => {
+        btn.classList.toggle("active", btn.textContent.includes(cat) || (cat === "all" && btn.textContent.includes("All")));
+      });
+      renderTools();
+    }
+
+    function searchTools(q) {
+      currentQuery = q.trim().toLowerCase();
+      renderTools();
+    }
+
+    // Initial render
+    renderTools();
+
+    // -------------------------------------------------------------
+    // In-Browser "Cheap Copy" Web Tools Logic (Using PDF-Lib)
+    // -------------------------------------------------------------
+    function switchTool(id) {
+      document.querySelectorAll(".tool-tab").forEach(t => t.classList.remove("active"));
+      document.querySelectorAll(".tool-view").forEach(v => v.style.display = "none");
+      
+      const views = {
+        merge: "view-merge",
+        rotate: "view-rotate",
+        img2pdf: "view-img2pdf",
+        split: "view-split"
+      };
+      
+      document.getElementById(views[id]).style.display = "block";
+      event.target.classList.add("active");
+    }
+
+    // Merge Tool
+    let mergeFiles = [];
+    function handleMergeFiles(files) {
+      mergeFiles = Array.from(files);
+      const status = document.getElementById("status-merge");
+      const btn = document.getElementById("btn-merge");
+      if (mergeFiles.length >= 2) {
+        status.textContent = `${mergeFiles.length} PDFs selected ready to merge.`;
+        btn.disabled = false;
+      } else {
+        status.textContent = `Please select at least 2 PDF files (selected ${mergeFiles.length}).`;
+        btn.disabled = true;
+      }
+    }
+
+    async function runMerge() {
+      const btn = document.getElementById("btn-merge");
+      btn.textContent = "Merging in browser...";
+      btn.disabled = true;
+
+      try {
+        const mergedPdf = await PDFLib.PDFDocument.create();
+        for (const f of mergeFiles) {
+          const bytes = await f.arrayBuffer();
+          const doc = await PDFLib.PDFDocument.load(bytes);
+          const pages = await mergedPdf.copyPages(doc, doc.getPageIndices());
+          pages.forEach(p => mergedPdf.addPage(p));
+        }
+
+        const mergedBytes = await mergedPdf.save();
+        downloadBlob(mergedBytes, "merged_document.pdf", "application/pdf");
+        btn.textContent = "Merged Successfully! ✓";
+        setTimeout(() => { btn.textContent = "Merge & Download PDF"; btn.disabled = false; }, 2500);
+      } catch (err) {
+        alert("Error merging in browser: " + err.message);
+        btn.textContent = "Merge & Download PDF";
+        btn.disabled = false;
+      }
+    }
+
+    // Rotate Tool
+    let rotateFile = null;
+    function handleRotateFile(file) {
+      rotateFile = file;
+      document.getElementById("status-rotate").textContent = file ? file.name : "No file";
+      document.getElementById("btn-rotate").disabled = !file;
+    }
+
+    async function runRotate() {
+      const btn = document.getElementById("btn-rotate");
+      btn.textContent = "Rotating...";
+      btn.disabled = true;
+      try {
+        const angle = parseInt(document.getElementById("rot-angle").value, 10);
+        const bytes = await rotateFile.arrayBuffer();
+        const doc = await PDFLib.PDFDocument.load(bytes);
+        const pages = doc.getPages();
+        pages.forEach(p => {
+          const currentAngle = p.getRotation().angle;
+          p.setRotation(PDFLib.degrees((currentAngle + angle) % 360));
+        });
+        const outBytes = await doc.save();
+        downloadBlob(outBytes, "rotated_" + rotateFile.name, "application/pdf");
+        btn.textContent = "Rotated Successfully! ✓";
+        setTimeout(() => { btn.textContent = "Rotate & Download"; btn.disabled = false; }, 2500);
+      } catch (err) {
+        alert("Error rotating: " + err.message);
+        btn.textContent = "Rotate & Download";
+        btn.disabled = false;
+      }
+    }
+
+    // Images to PDF
+    let imgFiles = [];
+    function handleImageFiles(files) {
+      imgFiles = Array.from(files);
+      document.getElementById("status-img").textContent = `${imgFiles.length} images selected.`;
+      document.getElementById("btn-img").disabled = imgFiles.length === 0;
+    }
+
+    async function runImagesToPdf() {
+      const btn = document.getElementById("btn-img");
+      btn.textContent = "Building PDF...";
+      btn.disabled = true;
+
+      try {
+        const doc = await PDFLib.PDFDocument.create();
+        for (const file of imgFiles) {
+          const bytes = await file.arrayBuffer();
+          let embedded;
+          if (file.type === "image/png") {
+            embedded = await doc.embedPng(bytes);
+          } else {
+            embedded = await doc.embedJpg(bytes);
+          }
+          const { width, height } = embedded.scale(1.0);
+          const page = doc.addPage([width, height]);
+          page.drawImage(embedded, { x: 0, y: 0, width, height });
+        }
+        const outBytes = await doc.save();
+        downloadBlob(outBytes, "images_converted.pdf", "application/pdf");
+        btn.textContent = "PDF Created! ✓";
+        setTimeout(() => { btn.textContent = "Create PDF"; btn.disabled = false; }, 2500);
+      } catch (err) {
+        alert("Error building PDF from images: " + err.message);
+        btn.textContent = "Create PDF";
+        btn.disabled = false;
+      }
+    }
+
+    // Split Tool
+    let splitFile = null;
+    function handleSplitFile(file) {
+      splitFile = file;
+      document.getElementById("status-split").textContent = file ? file.name : "No file";
+      document.getElementById("btn-split").disabled = !file;
+    }
+
+    async function runSplit() {
+      const btn = document.getElementById("btn-split");
+      const rangeVal = document.getElementById("split-range").value.trim() || "1";
+      btn.textContent = "Extracting...";
+      btn.disabled = true;
+
+      try {
+        const bytes = await splitFile.arrayBuffer();
+        const srcDoc = await PDFLib.PDFDocument.load(bytes);
+        const total = srcDoc.getPageCount();
+        
+        let start = 1, end = 1;
+        if (rangeVal.includes("-")) {
+          const parts = rangeVal.split("-");
+          start = parseInt(parts[0], 10) || 1;
+          end = parseInt(parts[1], 10) || start;
+        } else {
+          start = parseInt(rangeVal, 10) || 1;
+          end = start;
+        }
+
+        start = Math.max(1, Math.min(start, total));
+        end = Math.max(1, Math.min(end, total));
+        if (start > end) [start, end] = [end, start];
+
+        const outDoc = await PDFLib.PDFDocument.create();
+        const pageIndices = [];
+        for (let i = start - 1; i <= end - 1; i++) pageIndices.push(i);
+        const copied = await outDoc.copyPages(srcDoc, pageIndices);
+        copied.forEach(p => outDoc.addPage(p));
+
+        const outBytes = await outDoc.save();
+        downloadBlob(outBytes, `extracted_pages_${start}-${end}.pdf`, "application/pdf");
+        btn.textContent = "Extracted! ✓";
+        setTimeout(() => { btn.textContent = "Extract & Download"; btn.disabled = false; }, 2500);
+      } catch (err) {
+        alert("Error extracting pages: " + err.message);
+        btn.textContent = "Extract & Download";
+        btn.disabled = false;
+      }
+    }
+
+    function downloadBlob(bytes, filename, mimeType) {
+      const blob = new Blob([bytes], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>

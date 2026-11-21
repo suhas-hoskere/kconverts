@@ -60,6 +60,15 @@ python run.py
 
 ---
 
+## 🌐 Web Portal & In-Browser Demo
+
+A lightweight companion web app and landing page is included in [`web/index.html`](file:///d:/projects/filehub/web/index.html) (and root [`index.html`](file:///d:/projects/filehub/index.html) for instant GitHub Pages deployment):
+* **Live In-Browser Demo:** Merge, rotate, split, and convert images to PDF directly inside the browser using client-side `pdf-lib` (zero server uploads).
+* **Desktop Showcase:** Interactive 32-tool feature browser with live filtering and search.
+* **Architecture Comparison:** Highlights why the desktop app is unlimited, 100% offline, and vastly superior to cloud alternatives.
+
+---
+
 ## 🔒 100% Offline & Private
 
 * **Zero Cloud Uploads:** All PDF parsing, converting, and rendering happens entirely in your local RAM and disk.
