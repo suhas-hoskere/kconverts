@@ -21,6 +21,7 @@ def main():
     )
 
     app = QApplication(sys.argv)
+    app.setStyle("Fusion")
     app.setApplicationName("FileHub PDF Studio")
     app.setOrganizationName("FileHub")
 

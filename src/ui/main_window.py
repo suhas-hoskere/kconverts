@@ -369,7 +369,7 @@ class MainWindow(QMainWindow):
         title_vbox.addWidget(title_lbl)
 
         sub_lbl = QLabel("100% Offline • Free Forever • Zero Cloud Uploads")
-        sub_lbl.setStyleSheet("font-size: 11px; color: #94A3B8; background: transparent;")
+        sub_lbl.setStyleSheet("font-size: 11px; color: #A1A1AA; background: transparent;")
         title_vbox.addWidget(sub_lbl)
         brand_layout.addLayout(title_vbox)
         layout.addLayout(brand_layout)
@@ -397,8 +397,8 @@ class MainWindow(QMainWindow):
 
         badge = QLabel("●  OFFLINE READY")
         badge.setStyleSheet(
-            "background-color: #064E3B; color: #34D399; font-size: 11px; "
-            "font-weight: 700; padding: 6px 14px; border-radius: 20px; border: 1px solid #059669;"
+            "background-color: rgba(255, 255, 255, 0.05); color: #34D399; font-size: 11px; "
+            "font-weight: 700; padding: 6px 14px; border-radius: 20px; border: 1px solid rgba(52, 211, 153, 0.35);"
         )
         layout.addWidget(badge)
 

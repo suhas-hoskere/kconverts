@@ -30,7 +30,7 @@ class PageCard(QFrame):
         # Header: Page badge + Rotate & Delete
         top_bar = QHBoxLayout()
         self.badge = QLabel(f"Page {display_num}")
-        self.badge.setStyleSheet("font-size: 11px; font-weight: bold; color: #94A3B8; background: transparent;")
+        self.badge.setStyleSheet("font-size: 11px; font-weight: bold; color: #A1A1AA; background: transparent;")
         top_bar.addWidget(self.badge)
         top_bar.addStretch()
 
@@ -39,7 +39,7 @@ class PageCard(QFrame):
         rot_btn.setFixedSize(26, 26)
         rot_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         rot_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
-        rot_btn.setStyleSheet("QPushButton { background: #1E293B; color: #F8FAFC; border-radius: 4px; border: 1px solid #334155; font-size: 14px; } QPushButton:hover { background: #0284C7; border-color: #38BDF8; }")
+        rot_btn.setStyleSheet("QPushButton { background: rgba(255, 255, 255, 0.08); color: #FFFFFF; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.15); font-size: 14px; } QPushButton:hover { background: rgba(255, 255, 255, 0.18); border-color: rgba(255, 255, 255, 0.35); }")
         rot_btn.clicked.connect(self._on_rotate)
         top_bar.addWidget(rot_btn)
 
@@ -48,7 +48,7 @@ class PageCard(QFrame):
         del_btn.setFixedSize(26, 26)
         del_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         del_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
-        del_btn.setStyleSheet("QPushButton { background: #7F1D1D; color: #F8FAFC; border-radius: 4px; border: 1px solid #991B1B; font-size: 11px; } QPushButton:hover { background: #DC2626; border-color: #EF4444; }")
+        del_btn.setStyleSheet("QPushButton { background: rgba(239, 68, 68, 0.15); color: #FCA5A5; border-radius: 4px; border: 1px solid rgba(239, 68, 68, 0.3); font-size: 11px; } QPushButton:hover { background: #DC2626; color: #FFFFFF; }")
         del_btn.clicked.connect(lambda: self.delete_clicked.emit(self.original_index))
         top_bar.addWidget(del_btn)
         layout.addLayout(top_bar)
@@ -56,7 +56,7 @@ class PageCard(QFrame):
         # Thumbnail Image
         self.img_label = QLabel()
         self.img_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.img_label.setStyleSheet("background-color: #0F172A; border-radius: 4px; padding: 2px;")
+        self.img_label.setStyleSheet("background-color: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 4px; padding: 2px;")
         layout.addWidget(self.img_label, stretch=1)
         self._update_pixmap_display()
 
@@ -67,7 +67,7 @@ class PageCard(QFrame):
         left_btn.setFixedHeight(24)
         left_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         left_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
-        left_btn.setStyleSheet("QPushButton { background: #1E293B; color: #F8FAFC; border-radius: 4px; border: 1px solid #334155; } QPushButton:hover { background: #0284C7; border-color: #38BDF8; }")
+        left_btn.setStyleSheet("QPushButton { background: rgba(255, 255, 255, 0.08); color: #FFFFFF; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.15); } QPushButton:hover { background: rgba(255, 255, 255, 0.18); border-color: rgba(255, 255, 255, 0.35); }")
         left_btn.clicked.connect(lambda: self.move_left_clicked.emit(self.original_index))
         bottom_bar.addWidget(left_btn)
 
@@ -76,7 +76,7 @@ class PageCard(QFrame):
         right_btn.setFixedHeight(24)
         right_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         right_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
-        right_btn.setStyleSheet("QPushButton { background: #1E293B; color: #F8FAFC; border-radius: 4px; border: 1px solid #334155; } QPushButton:hover { background: #0284C7; border-color: #38BDF8; }")
+        right_btn.setStyleSheet("QPushButton { background: rgba(255, 255, 255, 0.08); color: #FFFFFF; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.15); } QPushButton:hover { background: rgba(255, 255, 255, 0.18); border-color: rgba(255, 255, 255, 0.35); }")
         right_btn.clicked.connect(lambda: self.move_right_clicked.emit(self.original_index))
         bottom_bar.addWidget(right_btn)
         layout.addLayout(bottom_bar)

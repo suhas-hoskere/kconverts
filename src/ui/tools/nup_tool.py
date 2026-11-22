@@ -44,7 +44,7 @@ class NupToolView(BaseToolView):
         vbox.addLayout(row)
 
         desc_lbl = QLabel("Perfect for printing presentation handouts, exam notes, and pocket reference guides while cutting paper usage.")
-        desc_lbl.setStyleSheet("color: #94A3B8; font-size: 12px;")
+        desc_lbl.setStyleSheet("color: #A1A1AA; font-size: 12px;")
         vbox.addWidget(desc_lbl)
 
         self.content_layout.addWidget(opts_frame)

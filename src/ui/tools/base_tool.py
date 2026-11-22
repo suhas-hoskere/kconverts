@@ -76,7 +76,7 @@ class BaseToolView(QWidget):
         prog_layout.setSpacing(4)
 
         self.status_label = QLabel("")
-        self.status_label.setStyleSheet("color: #94A3B8; font-size: 12px;")
+        self.status_label.setProperty("class", "text-muted")
         prog_layout.addWidget(self.status_label)
 
         self.progress_bar = QProgressBar()

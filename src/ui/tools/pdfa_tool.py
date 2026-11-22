@@ -43,7 +43,7 @@ class PdfaToolView(BaseToolView):
             "• Disables active elements like JavaScript, external links, and audio/video for security.\n"
             "• Complies with strict legal, court, university, and government archiving mandates."
         )
-        desc_lbl.setStyleSheet("color: #94A3B8; font-size: 13px; line-height: 1.5;")
+        desc_lbl.setStyleSheet("color: #A1A1AA; font-size: 13px; line-height: 1.5;")
         vbox.addWidget(desc_lbl)
 
         self.content_layout.addWidget(info_frame)

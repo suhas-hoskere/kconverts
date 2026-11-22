@@ -22,7 +22,7 @@ class InteractivePageCanvas(QLabel):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.setStyleSheet("background-color: #0F172A; border: 2px dashed #334155; border-radius: 8px;")
+        self.setStyleSheet("background-color: rgba(255, 255, 255, 0.02); border: 2px dashed rgba(255, 255, 255, 0.15); border-radius: 10px;")
         self.setMinimumSize(400, 500)
         self.current_pixmap: Optional[QPixmap] = None
         self.page_width_pt: float = 595.0
@@ -219,7 +219,7 @@ class EditPdfToolView(BaseToolView):
         # 2. Main Canvas Scroll Area
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
-        scroll.setStyleSheet("background-color: #0B1120; border: 1px solid #1E293B; border-radius: 8px;")
+        scroll.setStyleSheet("background-color: #000000; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px;")
 
         self.canvas = InteractivePageCanvas()
         self.canvas.clicked_point.connect(self._on_canvas_clicked)

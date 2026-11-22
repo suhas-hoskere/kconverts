@@ -42,7 +42,7 @@ class RemovePagesToolView(BaseToolView):
         vbox.addLayout(row)
 
         hint_lbl = QLabel("Enter single page numbers or ranges separated by commas (e.g. '2, 4, 7-10').")
-        hint_lbl.setStyleSheet("color: #94A3B8; font-size: 12px;")
+        hint_lbl.setStyleSheet("color: #A1A1AA; font-size: 12px;")
         vbox.addWidget(hint_lbl)
 
         self.content_layout.addWidget(opts_frame)

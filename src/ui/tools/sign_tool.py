@@ -22,9 +22,9 @@ class SignaturePadWidget(QLabel):
         super().__init__(parent)
         self.setFixedSize(380, 140)
         self.setStyleSheet("""
-            background-color: #0F172A;
-            border: 2px dashed #475569;
-            border-radius: 8px;
+            background-color: rgba(255, 255, 255, 0.03);
+            border: 2px dashed rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
         """)
         self.last_point = QPoint()
         self.drawing = False
@@ -147,7 +147,7 @@ class SignToolView(BaseToolView):
         sig_btns_vbox.addWidget(self.upload_btn)
 
         self.upload_status = QLabel("")
-        self.upload_status.setStyleSheet("color: #94A3B8; font-size: 11px;")
+        self.upload_status.setStyleSheet("color: #A1A1AA; font-size: 11px;")
         sig_btns_vbox.addWidget(self.upload_status)
         sig_btns_vbox.addStretch()
 

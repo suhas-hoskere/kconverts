@@ -44,7 +44,7 @@ class RepairToolView(BaseToolView):
             "• Sanitizes invalid dictionary syntax and resolves circular object references.\n"
             "• Re-encodes and linearizes the document structure for fast web and desktop viewing."
         )
-        desc_lbl.setStyleSheet("color: #94A3B8; font-size: 13px; line-height: 1.5;")
+        desc_lbl.setStyleSheet("color: #A1A1AA; font-size: 13px; line-height: 1.5;")
         info_layout.addWidget(desc_lbl)
 
         self.content_layout.addWidget(info_frame)

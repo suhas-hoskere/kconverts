@@ -22,7 +22,7 @@ class FileListWidget(QWidget):
         # Header bar
         header_layout = QHBoxLayout()
         self.count_label = QLabel("Selected Files (0)")
-        self.count_label.setStyleSheet("font-weight: 700; font-size: 13px; color: #94A3B8;")
+        self.count_label.setStyleSheet("font-weight: 700; font-size: 13px; color: #A1A1AA;")
         header_layout.addWidget(self.count_label)
         header_layout.addStretch()
 

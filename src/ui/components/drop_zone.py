@@ -44,7 +44,7 @@ class DropZoneWidget(QFrame):
 
         self.sub_label = QLabel(subtitle)
         self.sub_label.setProperty("class", "tool-desc")
-        self.sub_label.setStyleSheet("font-size: 12px; color: #94A3B8; background: transparent;")
+        self.sub_label.setStyleSheet("font-size: 12px; color: #A1A1AA; background: transparent;")
         self.sub_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(self.sub_label)
 
@@ -66,7 +66,7 @@ class DropZoneWidget(QFrame):
         
         self.icon_label.setText("📄")
         self.title_label.setText(f"Loaded: {filename}")
-        self.title_label.setStyleSheet("font-size: 14px; font-weight: 700; color: #38BDF8; background: transparent;")
+        self.title_label.setStyleSheet("font-size: 14px; font-weight: 700; color: #FFFFFF; background: transparent;")
         self.sub_label.setText(f"{size_str}  •  Ready to process  •  Click below to change file")
         self.browse_btn.setText("Change File")
 
