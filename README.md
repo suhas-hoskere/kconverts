@@ -74,7 +74,7 @@ A lightweight companion web app and landing page is included in [`web/index.html
 * **Zero Cloud Uploads:** All PDF parsing, converting, and rendering happens entirely in your local RAM and disk.
 * **No File Size Restrictions:** Process 5 MB or 5 GB documents without hitting artificial tier limits.
 * **Async Processing:** Worker threads guarantee the interface never freezes during intensive operations.
-* **Light / Dark Mode Switcher:** One-click toggle between Modern Slate Dark and Crisp Clean Light themes.
+* **Liquid Glass & Pure Pitch Black UI:** Engineered with Apple visionOS/Linear inspired authentic liquid glass translucency, specular meniscus rim highlights, volumetric ambient shadows, and 100% pure pitch black (`#000000`) canvas (zero purple/navy tinting) with a one-click Light/Dark toggle.
 * **Real-time Search & Filter:** Filter by Organize, Convert, Optimize, Security, or Edit categories, or search across all 32 tools instantly.
 
 ---
