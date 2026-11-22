@@ -45,18 +45,21 @@ class FileListWidget(QWidget):
         btn_layout.setSpacing(10)
 
         up_btn = QPushButton("▲ Move Up")
+        up_btn.setObjectName("SecondaryBtn")
         up_btn.setProperty("class", "secondary-btn")
         up_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         up_btn.clicked.connect(self._move_up)
         btn_layout.addWidget(up_btn)
 
         down_btn = QPushButton("▼ Move Down")
+        down_btn.setObjectName("SecondaryBtn")
         down_btn.setProperty("class", "secondary-btn")
         down_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         down_btn.clicked.connect(self._move_down)
         btn_layout.addWidget(down_btn)
 
         remove_btn = QPushButton("✖ Remove")
+        remove_btn.setObjectName("SecondaryBtn")
         remove_btn.setProperty("class", "secondary-btn")
         remove_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         remove_btn.clicked.connect(self._remove_selected)

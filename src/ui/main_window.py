@@ -377,6 +377,7 @@ class MainWindow(QMainWindow):
         layout.addStretch()
 
         self.search_box = QLineEdit()
+        self.search_box.setObjectName("SearchBox")
         self.search_box.setPlaceholderText("🔍  Search any tool (e.g. merge, word, pptx, sign, compress)...")
         self.search_box.setFixedWidth(380)
         self.search_box.textChanged.connect(self._on_search_text_changed)
@@ -386,6 +387,7 @@ class MainWindow(QMainWindow):
 
         # Theme toggle button
         self.theme_btn = QPushButton("☀️ Light")
+        self.theme_btn.setObjectName("SecondaryBtn")
         self.theme_btn.setProperty("class", "secondary-btn")
         self.theme_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
         self.theme_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -435,7 +437,9 @@ class MainWindow(QMainWindow):
         for idx, (label, cat_id) in enumerate(categories):
             count = len(TOOLS_REGISTRY) if cat_id == "all" else sum(1 for t in TOOLS_REGISTRY if t["category"] == cat_id)
             btn = QPushButton(f"{label}  ({count})")
+            btn.setObjectName("CategoryChip")
             btn.setProperty("class", "category-chip")
+            btn.setFixedHeight(36)
             btn.setCheckable(True)
             btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))

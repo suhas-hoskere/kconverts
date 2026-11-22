@@ -39,6 +39,7 @@ class BaseToolView(QWidget):
         header_bar = QHBoxLayout()
 
         back_btn = QPushButton("← Back to Tools")
+        back_btn.setObjectName("SecondaryBtn")
         back_btn.setProperty("class", "secondary-btn")
         back_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
         back_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -92,6 +93,7 @@ class BaseToolView(QWidget):
         action_row.addStretch()
 
         self.action_btn = QPushButton(f"Execute {self.title}")
+        self.action_btn.setObjectName("PrimaryBtn")
         self.action_btn.setProperty("class", "primary-btn")
         self.action_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
         self.action_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)

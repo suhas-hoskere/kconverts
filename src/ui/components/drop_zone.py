@@ -49,6 +49,7 @@ class DropZoneWidget(QFrame):
         layout.addWidget(self.sub_label)
 
         self.browse_btn = QPushButton("Browse Files")
+        self.browse_btn.setObjectName("SecondaryBtn")
         self.browse_btn.setProperty("class", "secondary-btn")
         self.browse_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
         self.browse_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)

@@ -166,7 +166,7 @@ class EditPdfToolView(BaseToolView):
         tb_layout.addWidget(self.prev_btn)
 
         self.page_lbl = QLabel("Page 1 / 1")
-        self.page_lbl.setStyleSheet("color: #F8FAFC; font-weight: 700; font-size: 13px;")
+        self.page_lbl.setStyleSheet("color: #FFFFFF; font-weight: 700; font-size: 13px; background: transparent;")
         tb_layout.addWidget(self.page_lbl)
 
         self.next_btn = QPushButton("Next ►")

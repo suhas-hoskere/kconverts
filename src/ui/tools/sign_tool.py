@@ -22,9 +22,14 @@ class SignaturePadWidget(QLabel):
         super().__init__(parent)
         self.setFixedSize(380, 140)
         self.setStyleSheet("""
-            background-color: rgba(255, 255, 255, 0.03);
-            border: 2px dashed rgba(255, 255, 255, 0.15);
-            border-radius: 10px;
+            background: qlineargradient(
+                x1:0, y1:0, x2:0, y2:1,
+                stop:0 rgba(255, 255, 255, 0.05),
+                stop:1 rgba(255, 255, 255, 0.015)
+            );
+            border: 1px dashed rgba(255, 255, 255, 0.22);
+            border-top: 1px dashed rgba(255, 255, 255, 0.35);
+            border-radius: 12px;
         """)
         self.last_point = QPoint()
         self.drawing = False
@@ -42,7 +47,7 @@ class SignaturePadWidget(QLabel):
         if self.drawing and event.buttons() & Qt.MouseButton.LeftButton:
             painter = QPainter(self.canvas_image)
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-            pen = QPen(QColor(14, 116, 144), 3, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)
+            pen = QPen(QColor(255, 255, 255), 3, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)
             painter.setPen(pen)
             painter.drawLine(self.last_point, event.pos())
             painter.end()
@@ -57,7 +62,7 @@ class SignaturePadWidget(QLabel):
         painter = QPainter(self)
         painter.drawImage(0, 0, self.canvas_image)
         if not self.has_content:
-            painter.setPen(QColor(100, 116, 139))
+            painter.setPen(QColor(161, 161, 170))
             painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, "✍️ Sign here with mouse or stylus")
         painter.end()
 
@@ -83,7 +88,7 @@ class SignToolView(BaseToolView):
         self.selected_file = ""
         self.total_pages = 0
         self.uploaded_sig_bytes: bytes = b""
-        self.action_btn.setText("Sign & Save PDF")
+        self.action_btn.setText("Sign && Save PDF")
 
         self.drop_zone = DropZoneWidget(
             title="Drag & Drop PDF file to sign",
