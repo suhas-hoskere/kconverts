@@ -24,7 +24,8 @@ class DropZoneWidget(QFrame):
         self.allow_multiple = allow_multiple
         self.initial_title = title
         self.initial_subtitle = subtitle
-        self.setMinimumHeight(135)
+        self.setFixedHeight(150)
+        self.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
 
         layout = QVBoxLayout(self)
         layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -38,7 +39,7 @@ class DropZoneWidget(QFrame):
 
         self.title_label = QLabel(title)
         self.title_label.setProperty("class", "tool-title")
-        self.title_label.setStyleSheet("font-size: 14px; font-weight: 700; background: transparent;")
+        self.title_label.setStyleSheet("font-size: 14px; font-weight: 700; color: #FFFFFF; background: transparent;")
         self.title_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(self.title_label)
 
@@ -54,7 +55,7 @@ class DropZoneWidget(QFrame):
         self.browse_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
         self.browse_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.browse_btn.setFixedWidth(130)
-        self.browse_btn.setFixedHeight(32)
+        self.browse_btn.setFixedHeight(34)
         self.browse_btn.clicked.connect(self._open_file_dialog)
         layout.addWidget(self.browse_btn, alignment=Qt.AlignmentFlag.AlignCenter)
 
@@ -69,13 +70,15 @@ class DropZoneWidget(QFrame):
         self.title_label.setText(f"Loaded: {filename}")
         self.title_label.setStyleSheet("font-size: 14px; font-weight: 700; color: #FFFFFF; background: transparent;")
         self.sub_label.setText(f"{size_str}  •  Ready to process  •  Click below to change file")
+        self.sub_label.setStyleSheet("font-size: 12px; color: #34D399; font-weight: 600; background: transparent;")
         self.browse_btn.setText("Change File")
 
     def reset(self):
         self.icon_label.setText("📁")
         self.title_label.setText(self.initial_title)
-        self.title_label.setStyleSheet("font-size: 14px; font-weight: 700; background: transparent;")
+        self.title_label.setStyleSheet("font-size: 14px; font-weight: 700; color: #FFFFFF; background: transparent;")
         self.sub_label.setText(self.initial_subtitle)
+        self.sub_label.setStyleSheet("font-size: 12px; color: #A1A1AA; background: transparent;")
         self.browse_btn.setText("Browse Files")
 
     def dragEnterEvent(self, event: QDragEnterEvent):

@@ -504,65 +504,96 @@ QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus, QTextEdi
 }
 
 /* SpinBox arrows */
-QSpinBox::up-button, QSpinBox::down-button,
-QDoubleSpinBox::up-button, QDoubleSpinBox::down-button {
-    background-color: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 4px;
-    width: 18px;
+QSpinBox::up-button, QDoubleSpinBox::up-button {
+    subcontrol-origin: border;
+    subcontrol-position: top right;
+    width: 22px;
+    border-left: 1px solid rgba(255, 255, 255, 0.12);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+    border-top-right-radius: 9px;
+    background: rgba(255, 255, 255, 0.05);
 }
-QSpinBox::up-button:hover, QSpinBox::down-button:hover,
-QDoubleSpinBox::up-button:hover, QDoubleSpinBox::down-button:hover {
-    background-color: rgba(255, 255, 255, 0.18);
+QSpinBox::down-button, QDoubleSpinBox::down-button {
+    subcontrol-origin: border;
+    subcontrol-position: bottom right;
+    width: 22px;
+    border-left: 1px solid rgba(255, 255, 255, 0.12);
+    border-bottom-right-radius: 9px;
+    background: rgba(255, 255, 255, 0.05);
+}
+QSpinBox::up-button:hover, QDoubleSpinBox::up-button:hover,
+QSpinBox::down-button:hover, QDoubleSpinBox::down-button:hover {
+    background: rgba(255, 255, 255, 0.16);
+}
+QSpinBox::up-arrow, QDoubleSpinBox::up-arrow {
+    image: url(src/ui/assets/arrow_up.png);
+    width: 10px;
+    height: 10px;
+}
+QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {
+    image: url(src/ui/assets/arrow_down.png);
+    width: 10px;
+    height: 10px;
 }
 
 /* Radios and Checkboxes */
 QRadioButton {
-    spacing: 8px;
+    spacing: 10px;
     font-size: 13px;
     color: #F4F4F5;
     outline: none;
 }
 QRadioButton::indicator {
-    width: 16px;
-    height: 16px;
-    border-radius: 8px;
-    border: 2px solid rgba(255, 255, 255, 0.28);
-    background: transparent;
+    width: 18px;
+    height: 18px;
+    border-radius: 9px;
+    border: 1.5px solid rgba(255, 255, 255, 0.32);
+    background-color: rgba(255, 255, 255, 0.04);
 }
 QRadioButton::indicator:hover {
     border-color: #FFFFFF;
+    background-color: rgba(255, 255, 255, 0.12);
 }
 QRadioButton::indicator:checked {
-    border-color: #FFFFFF;
     background-color: #FFFFFF;
+    border: 5px solid #000000;
+    border-radius: 9px;
 }
 
 QCheckBox {
-    spacing: 8px;
+    spacing: 10px;
     font-size: 13px;
     color: #F4F4F5;
     outline: none;
 }
 QCheckBox::indicator {
-    width: 16px;
-    height: 16px;
-    border-radius: 4px;
-    border: 2px solid rgba(255, 255, 255, 0.28);
-    background: transparent;
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    border: 1.5px solid rgba(255, 255, 255, 0.32);
+    background-color: rgba(255, 255, 255, 0.04);
 }
 QCheckBox::indicator:hover {
     border-color: #FFFFFF;
+    background-color: rgba(255, 255, 255, 0.12);
 }
 QCheckBox::indicator:checked {
-    border-color: #FFFFFF;
     background-color: #FFFFFF;
+    border-color: #FFFFFF;
+    image: url(src/ui/assets/check.png);
 }
 
 /* Dropdown Menu */
 QComboBox::drop-down {
-    border: none;
-    padding-right: 10px;
+    subcontrol-origin: padding;
+    subcontrol-position: top right;
+    width: 26px;
+    border-left: none;
+}
+QComboBox::down-arrow {
+    image: url(src/ui/assets/chevron_down.png);
+    width: 12px;
+    height: 12px;
 }
 QComboBox QAbstractItemView {
     background-color: #0A0A0A;
@@ -977,65 +1008,96 @@ QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus, QTextEdi
 }
 
 /* SpinBox arrows */
-QSpinBox::up-button, QSpinBox::down-button,
-QDoubleSpinBox::up-button, QDoubleSpinBox::down-button {
-    background-color: #F4F4F5;
-    border: 1px solid #E4E4E7;
-    border-radius: 4px;
-    width: 18px;
+QSpinBox::up-button, QDoubleSpinBox::up-button {
+    subcontrol-origin: border;
+    subcontrol-position: top right;
+    width: 22px;
+    border-left: 1px solid #E4E4E7;
+    border-bottom: 1px solid #E4E4E7;
+    border-top-right-radius: 9px;
+    background: #FAFAFA;
 }
-QSpinBox::up-button:hover, QSpinBox::down-button:hover,
-QDoubleSpinBox::up-button:hover, QDoubleSpinBox::down-button:hover {
-    background-color: #E4E4E7;
+QSpinBox::down-button, QDoubleSpinBox::down-button {
+    subcontrol-origin: border;
+    subcontrol-position: bottom right;
+    width: 22px;
+    border-left: 1px solid #E4E4E7;
+    border-bottom-right-radius: 9px;
+    background: #FAFAFA;
+}
+QSpinBox::up-button:hover, QDoubleSpinBox::up-button:hover,
+QSpinBox::down-button:hover, QDoubleSpinBox::down-button:hover {
+    background: #F4F4F5;
+}
+QSpinBox::up-arrow, QDoubleSpinBox::up-arrow {
+    image: url(src/ui/assets/arrow_up_dark.png);
+    width: 10px;
+    height: 10px;
+}
+QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {
+    image: url(src/ui/assets/arrow_down_dark.png);
+    width: 10px;
+    height: 10px;
 }
 
 /* Radios and Checkboxes */
 QRadioButton {
-    spacing: 8px;
+    spacing: 10px;
     font-size: 13px;
     color: #09090B;
     outline: none;
 }
 QRadioButton::indicator {
-    width: 16px;
-    height: 16px;
-    border-radius: 8px;
-    border: 2px solid #D4D4D8;
-    background: transparent;
+    width: 18px;
+    height: 18px;
+    border-radius: 9px;
+    border: 1.5px solid #D4D4D8;
+    background-color: #FFFFFF;
 }
 QRadioButton::indicator:hover {
     border-color: #09090B;
+    background-color: #FAFAFA;
 }
 QRadioButton::indicator:checked {
-    border-color: #09090B;
     background-color: #09090B;
+    border: 5px solid #FFFFFF;
+    border-radius: 9px;
 }
 
 QCheckBox {
-    spacing: 8px;
+    spacing: 10px;
     font-size: 13px;
     color: #09090B;
     outline: none;
 }
 QCheckBox::indicator {
-    width: 16px;
-    height: 16px;
-    border-radius: 4px;
-    border: 2px solid #D4D4D8;
-    background: transparent;
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    border: 1.5px solid #D4D4D8;
+    background-color: #FFFFFF;
 }
 QCheckBox::indicator:hover {
     border-color: #09090B;
+    background-color: #FAFAFA;
 }
 QCheckBox::indicator:checked {
-    border-color: #09090B;
     background-color: #09090B;
+    border-color: #09090B;
+    image: url(src/ui/assets/check_white.png);
 }
 
 /* Dropdown */
 QComboBox::drop-down {
-    border: none;
-    padding-right: 10px;
+    subcontrol-origin: padding;
+    subcontrol-position: top right;
+    width: 26px;
+    border-left: none;
+}
+QComboBox::down-arrow {
+    image: url(src/ui/assets/chevron_down_dark.png);
+    width: 12px;
+    height: 12px;
 }
 QComboBox QAbstractItemView {
     background-color: #FFFFFF;

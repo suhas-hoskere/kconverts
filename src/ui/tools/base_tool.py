@@ -2,7 +2,7 @@ import os
 from typing import Optional, Callable
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
-    QProgressBar, QMessageBox, QFileDialog
+    QProgressBar, QMessageBox, QFileDialog, QFrame
 )
 from PyQt6.QtCore import Qt, pyqtSignal, QUrl
 from PyQt6.QtGui import QCursor, QDesktopServices
@@ -36,53 +36,88 @@ class BaseToolView(QWidget):
         self._build_footer()
 
     def _build_header(self):
-        header_bar = QHBoxLayout()
+        # 1. Top navigation breadcrumb bar
+        nav_bar = QHBoxLayout()
+        nav_bar.setContentsMargins(0, 0, 0, 0)
+        nav_bar.setSpacing(12)
 
-        back_btn = QPushButton("← Back to Tools")
+        back_btn = QPushButton("←  Back to Tools")
         back_btn.setObjectName("SecondaryBtn")
         back_btn.setProperty("class", "secondary-btn")
         back_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
         back_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        back_btn.setFixedWidth(130)
+        back_btn.setFixedHeight(34)
+        back_btn.setFixedWidth(140)
         back_btn.clicked.connect(self.back_to_home.emit)
-        header_bar.addWidget(back_btn)
+        nav_bar.addWidget(back_btn)
 
-        header_bar.addSpacing(16)
+        crumb_sep = QLabel("›")
+        crumb_sep.setStyleSheet("color: rgba(255, 255, 255, 0.35); font-size: 16px; font-weight: bold; background: transparent;")
+        nav_bar.addWidget(crumb_sep)
 
-        title_layout = QVBoxLayout()
+        crumb_title = QLabel(self.title)
+        crumb_title.setStyleSheet("color: #D4D4D8; font-size: 13px; font-weight: 600; background: transparent;")
+        nav_bar.addWidget(crumb_title)
+
+        nav_bar.addStretch()
+        self.main_layout.addLayout(nav_bar)
+
+        # 2. Prominent Tool Identity Banner
+        banner = QFrame()
+        banner.setObjectName("ToolHeaderBanner")
+        banner.setStyleSheet("""
+            QFrame#ToolHeaderBanner {
+                background: qlineargradient(
+                    x1:0, y1:0, x2:1, y2:1,
+                    stop:0 rgba(255, 255, 255, 0.06),
+                    stop:0.4 rgba(255, 255, 255, 0.025),
+                    stop:1 rgba(255, 255, 255, 0.008)
+                );
+                border: 1px solid rgba(255, 255, 255, 0.10);
+                border-top: 1px solid rgba(255, 255, 255, 0.24);
+                border-left: 1px solid rgba(255, 255, 255, 0.16);
+                border-radius: 16px;
+            }
+        """)
+        b_layout = QVBoxLayout(banner)
+        b_layout.setContentsMargins(22, 16, 22, 16)
+        b_layout.setSpacing(6)
+
         title_row = QHBoxLayout()
-        icon_lbl = QLabel(self.icon)
-        icon_lbl.setStyleSheet("font-size: 24px; background: transparent;")
-        title_row.addWidget(icon_lbl)
+        title_row.setSpacing(12)
+        title_row.setAlignment(Qt.AlignmentFlag.AlignVCenter)
 
-        title_lbl = QLabel(self.title)
-        title_lbl.setProperty("class", "page-title")
-        title_row.addWidget(title_lbl)
+        icon_box = QLabel(self.icon)
+        icon_box.setStyleSheet("font-size: 26px; background: transparent;")
+        title_row.addWidget(icon_box)
+
+        t_lbl = QLabel(self.title)
+        t_lbl.setStyleSheet("font-size: 20px; font-weight: 800; color: #FFFFFF; background: transparent;")
+        title_row.addWidget(t_lbl)
         title_row.addStretch()
-        title_layout.addLayout(title_row)
+        b_layout.addLayout(title_row)
 
-        sub_lbl = QLabel(self.subtitle)
-        sub_lbl.setProperty("class", "text-muted")
-        title_layout.addWidget(sub_lbl)
+        s_lbl = QLabel(self.subtitle)
+        s_lbl.setStyleSheet("font-size: 13px; color: #A1A1AA; background: transparent; padding-left: 38px;")
+        b_layout.addWidget(s_lbl)
 
-        header_bar.addLayout(title_layout)
-        header_bar.addStretch()
-        self.main_layout.addLayout(header_bar)
+        self.main_layout.addWidget(banner)
 
     def _build_footer(self):
         # Progress section
         self.progress_container = QWidget()
         prog_layout = QVBoxLayout(self.progress_container)
         prog_layout.setContentsMargins(0, 0, 0, 0)
-        prog_layout.setSpacing(4)
+        prog_layout.setSpacing(6)
 
         self.status_label = QLabel("")
-        self.status_label.setProperty("class", "text-muted")
+        self.status_label.setStyleSheet("font-size: 13px; font-weight: 600; color: #FFFFFF; background: transparent;")
         prog_layout.addWidget(self.status_label)
 
         self.progress_bar = QProgressBar()
         self.progress_bar.setValue(0)
         self.progress_bar.setTextVisible(True)
+        self.progress_bar.setFixedHeight(12)
         prog_layout.addWidget(self.progress_bar)
 
         self.progress_container.setVisible(False)
@@ -97,8 +132,8 @@ class BaseToolView(QWidget):
         self.action_btn.setProperty("class", "primary-btn")
         self.action_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
         self.action_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.action_btn.setFixedHeight(42)
-        self.action_btn.setMinimumWidth(180)
+        self.action_btn.setFixedHeight(44)
+        self.action_btn.setMinimumWidth(200)
         self.action_btn.clicked.connect(self.on_action_clicked)
         action_row.addWidget(self.action_btn)
 

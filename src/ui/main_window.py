@@ -378,6 +378,7 @@ class MainWindow(QMainWindow):
 
         self.search_box = QLineEdit()
         self.search_box.setObjectName("SearchBox")
+        self.search_box.setClearButtonEnabled(True)
         self.search_box.setPlaceholderText("🔍  Search any tool (e.g. merge, word, pptx, sign, compress)...")
         self.search_box.setFixedWidth(380)
         self.search_box.textChanged.connect(self._on_search_text_changed)
@@ -493,9 +494,58 @@ class MainWindow(QMainWindow):
             card.clicked.connect(self._open_tool)
             self.cards_by_id[info["id"]] = card
 
+        v_layout.addWidget(self.grid_container)
+
+        # Empty Search State Widget
+        self.empty_state = QFrame()
+        self.empty_state.setObjectName("EmptySearchState")
+        self.empty_state.setStyleSheet("""
+            QFrame#EmptySearchState {
+                background: qlineargradient(
+                    x1:0, y1:0, x2:1, y2:1,
+                    stop:0 rgba(255, 255, 255, 0.05),
+                    stop:1 rgba(255, 255, 255, 0.01)
+                );
+                border: 1px solid rgba(255, 255, 255, 0.10);
+                border-top: 1px solid rgba(255, 255, 255, 0.22);
+                border-radius: 20px;
+                padding: 40px 30px;
+            }
+        """)
+        es_layout = QVBoxLayout(self.empty_state)
+        es_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        es_layout.setSpacing(12)
+
+        es_icon = QLabel("🔍")
+        es_icon.setStyleSheet("font-size: 44px; background: transparent;")
+        es_icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        es_layout.addWidget(es_icon)
+
+        self.empty_title = QLabel("No tools found")
+        self.empty_title.setStyleSheet("font-size: 18px; font-weight: 700; color: #FFFFFF; background: transparent;")
+        self.empty_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        es_layout.addWidget(self.empty_title)
+
+        es_sub = QLabel("Try searching for terms like 'merge', 'word', 'convert', 'sign', or 'compress'.")
+        es_sub.setStyleSheet("font-size: 13px; color: #A1A1AA; background: transparent;")
+        es_sub.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        es_layout.addWidget(es_sub)
+
+        clear_search_btn = QPushButton("Clear Search")
+        clear_search_btn.setObjectName("SecondaryBtn")
+        clear_search_btn.setProperty("class", "secondary-btn")
+        clear_search_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        clear_search_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
+        clear_search_btn.setFixedWidth(130)
+        clear_search_btn.setFixedHeight(34)
+        clear_search_btn.clicked.connect(self.search_box.clear)
+        es_layout.addWidget(clear_search_btn, alignment=Qt.AlignmentFlag.AlignCenter)
+
+        self.empty_state.setVisible(False)
+        v_layout.addWidget(self.empty_state)
+
         self._render_cards_grid(list(self.cards_by_id.keys()))
 
-        v_layout.addWidget(self.grid_container)
         v_layout.addStretch()
 
         scroll.setWidget(container)
@@ -519,6 +569,18 @@ class MainWindow(QMainWindow):
         for tid, card in self.cards_by_id.items():
             if tid not in visible_ids:
                 card.setVisible(False)
+
+        if visible_count == 0:
+            query = self.search_box.text().strip()
+            if query:
+                self.empty_title.setText(f"No tools found matching '{query}'")
+            else:
+                self.empty_title.setText("No tools available in this category")
+            self.empty_state.setVisible(True)
+            self.grid_container.setVisible(False)
+        else:
+            self.empty_state.setVisible(False)
+            self.grid_container.setVisible(True)
 
     def _init_tool_views(self):
         view_classes = {
