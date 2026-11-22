@@ -38,3 +38,12 @@ htmlcov/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Secrets, Environment & Credentials
+.env
+.env.*
+*.pem
+*.key
+*.cert
+*.p12
+*.pfx

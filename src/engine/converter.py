@@ -83,6 +83,7 @@ def docx_to_pdf(
     if not converted:
         if progress_callback:
             progress_callback(2, 4, "Converting document content...")
+        import html
         import docx
         from reportlab.lib.pagesizes import letter
         from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
@@ -100,7 +101,7 @@ def docx_to_pdf(
 
         for p in doc.paragraphs:
             if p.text.strip():
-                elements.append(Paragraph(p.text, normal_style))
+                elements.append(Paragraph(html.escape(p.text), normal_style))
                 elements.append(Spacer(1, 6))
 
         for t in doc.tables:
@@ -385,6 +386,7 @@ def pdf_to_pptx(
     from pptx.util import Inches, Pt
     import io
 
+    safe_dpi = max(36, min(int(dpi), 600))
     doc = pymupdf.open(pdf_path)
     total_pages = len(doc)
     prs = Presentation()
@@ -406,7 +408,7 @@ def pdf_to_pptx(
             slide = prs.slides.add_slide(blank_layout)
 
             # High-resolution page background image
-            pix = page.get_pixmap(dpi=dpi)
+            pix = page.get_pixmap(dpi=safe_dpi)
             img_stream = io.BytesIO(pix.tobytes("png"))
             slide.shapes.add_picture(img_stream, 0, 0, width=prs.slide_width, height=prs.slide_height)
 
@@ -458,6 +460,7 @@ def pptx_to_pdf(
         if progress_callback:
             progress_callback(2, 4, "Extracting slide contents...")
 
+        import html
         from pptx import Presentation
         from reportlab.lib.pagesizes import letter, landscape
         from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
@@ -476,7 +479,7 @@ def pptx_to_pdf(
                     for paragraph in shape.text_frame.paragraphs:
                         txt = paragraph.text.strip()
                         if txt:
-                            elements.append(Paragraph(txt, styles["Normal"]))
+                            elements.append(Paragraph(html.escape(txt), styles["Normal"]))
                             elements.append(Spacer(1, 6))
 
         if not elements:
@@ -531,6 +534,7 @@ def excel_to_pdf(
         if progress_callback:
             progress_callback(2, 4, "Parsing worksheets...")
 
+        import html
         import openpyxl
         from reportlab.lib.pagesizes import letter, landscape
         from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
@@ -543,7 +547,7 @@ def excel_to_pdf(
         elements = []
 
         for sheet in wb.worksheets:
-            elements.append(Paragraph(f"<b>Sheet: {sheet.title}</b>", styles["Heading2"]))
+            elements.append(Paragraph(f"<b>Sheet: {html.escape(sheet.title)}</b>", styles["Heading2"]))
             elements.append(Spacer(1, 8))
 
             table_data = []

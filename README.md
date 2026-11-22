@@ -86,3 +86,13 @@ To verify all engines and GUI integration:
 python tests/test_engines.py
 python tests/test_gui.py
 ```
+
+---
+
+## 📄 License & Attribution
+
+FileHub PDF Studio is free software licensed under the **GNU Affero General Public License v3.0 (GNU AGPL v3.0)**. See [`LICENSE`](file:///d:/projects/filehub/LICENSE) for complete terms.
+
+* **Core Engine:** Powered by [PyMuPDF](https://github.com/pymupdf/PyMuPDF) (Copyright © Artifex Software, Inc., licensed under GNU AGPL v3.0).
+* **Interface:** Powered by [PyQt6](https://riverbankcomputing.com/software/pyqt/) (Copyright © Riverbank Computing Limited, licensed under GNU GPL v3.0).
+* **Web Demo:** Powered by [PDF-Lib](https://pdf-lib.js.org/) (MIT License).

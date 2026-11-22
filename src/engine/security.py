@@ -40,27 +40,28 @@ def protect_pdf(
         progress_callback(2, 5, "Loading document...")
 
     doc = pymupdf.open(pdf_path)
+    try:
+        # Calculate permissions
+        perm = pymupdf.PDF_PERM_ACCESSIBILITY
+        if allow_printing:
+            perm |= pymupdf.PDF_PERM_PRINT
+        if allow_copying:
+            perm |= pymupdf.PDF_PERM_COPY
 
-    # Calculate permissions
-    perm = pymupdf.PDF_PERM_ACCESSIBILITY
-    if allow_printing:
-        perm |= pymupdf.PDF_PERM_PRINT
-    if allow_copying:
-        perm |= pymupdf.PDF_PERM_COPY
+        if progress_callback:
+            progress_callback(4, 5, "Encrypting with AES-256 standard...")
 
-    if progress_callback:
-        progress_callback(4, 5, "Encrypting with AES-256 standard...")
-
-    os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
-    doc.save(
-        output_path,
-        encryption=pymupdf.PDF_ENCRYPT_AES_256,
-        user_pw=user_password,
-        owner_pw=owner_password,
-        permissions=perm,
-        deflate=True
-    )
-    doc.close()
+        os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+        doc.save(
+            output_path,
+            encryption=pymupdf.PDF_ENCRYPT_AES_256,
+            user_pw=user_password,
+            owner_pw=owner_password,
+            permissions=perm,
+            deflate=True
+        )
+    finally:
+        doc.close()
 
     if progress_callback:
         progress_callback(5, 5, "Protected successfully!")

@@ -138,11 +138,12 @@ def set_pdf_metadata(
         progress_callback(1, 2, "Reading and updating metadata...")
 
     doc = pymupdf.open(pdf_path)
-    doc.set_metadata(metadata)
-
-    os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
-    doc.save(output_path, deflate=True)
-    doc.close()
+    try:
+        doc.set_metadata(metadata)
+        os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+        doc.save(output_path, deflate=True)
+    finally:
+        doc.close()
 
     if progress_callback:
         progress_callback(2, 2, "Metadata updated successfully!")

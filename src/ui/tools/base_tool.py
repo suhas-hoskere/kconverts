@@ -129,17 +129,34 @@ class BaseToolView(QWidget):
         if success:
             self.progress_bar.setValue(100)
             self.status_label.setText("Completed successfully!")
-            self.last_output_path = str(result)
-            self._show_success_dialog(str(result))
+            if isinstance(result, (list, tuple)) and result:
+                self.last_output_path = str(result[0])
+            else:
+                self.last_output_path = str(result)
+            self._show_success_dialog(result)
         else:
             self.progress_bar.setValue(0)
             self.status_label.setText("Failed!")
             QMessageBox.critical(self, "Error", f"An error occurred:\n{error_msg}")
 
-    def _show_success_dialog(self, output_path: str):
+    def _show_success_dialog(self, result: object):
         msg = QMessageBox(self)
         msg.setWindowTitle("Success!")
-        msg.setText(f"File processed successfully!\n\nSaved to:\n{output_path}")
+        
+        is_multi = isinstance(result, (list, tuple))
+        if is_multi:
+            file_count = len(result)
+            sample_path = str(result[0]) if file_count > 0 else ""
+            folder = os.path.dirname(os.path.abspath(sample_path)) if sample_path else ""
+            msg.setText(f"{file_count} files processed successfully!\n\nSaved to directory:\n{folder}")
+            target_file = sample_path
+            target_folder = folder
+        else:
+            path_str = str(result)
+            msg.setText(f"File processed successfully!\n\nSaved to:\n{path_str}")
+            target_file = path_str
+            target_folder = os.path.dirname(os.path.abspath(path_str)) if os.path.isfile(path_str) else path_str
+
         msg.setIcon(QMessageBox.Icon.Information)
 
         open_btn = msg.addButton("Open File", QMessageBox.ButtonRole.ActionRole)
@@ -150,9 +167,9 @@ class BaseToolView(QWidget):
 
         clicked = msg.clickedButton()
         if clicked == open_btn:
-            self._open_file(output_path)
+            self._open_file(target_file)
         elif clicked == folder_btn:
-            self._open_folder(output_path)
+            self._open_folder(target_folder)
 
     SAFE_EXTENSIONS = {
         ".pdf", ".docx", ".xlsx", ".pptx", ".png",
@@ -161,7 +178,10 @@ class BaseToolView(QWidget):
 
     def _open_file(self, path: str):
         try:
-            if not os.path.exists(path):
+            if isinstance(path, (list, tuple)):
+                path = str(path[0]) if path else ""
+
+            if not path or not os.path.exists(path):
                 QMessageBox.warning(self, "Not Found", f"File does not exist: {path}")
                 return
 
@@ -177,8 +197,11 @@ class BaseToolView(QWidget):
 
     def _open_folder(self, path: str):
         try:
+            if isinstance(path, (list, tuple)):
+                path = os.path.dirname(os.path.abspath(path[0])) if path else ""
+
             folder = os.path.dirname(os.path.abspath(path)) if os.path.isfile(path) else os.path.abspath(path)
-            if not os.path.isdir(folder):
+            if not folder or not os.path.isdir(folder):
                 QMessageBox.warning(self, "Not Found", f"Directory does not exist: {folder}")
                 return
 
