@@ -3,6 +3,7 @@ from typing import List
 from PyQt6.QtWidgets import QFrame, QVBoxLayout, QLabel, QPushButton, QFileDialog
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QDragEnterEvent, QDropEvent, QCursor
+from src.ui.components.glass_button import GlassButton
 
 
 class DropZoneWidget(QFrame):
@@ -49,11 +50,9 @@ class DropZoneWidget(QFrame):
         self.sub_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(self.sub_label)
 
-        self.browse_btn = QPushButton("Browse Files")
+        self.browse_btn = GlassButton("Browse Files")
         self.browse_btn.setObjectName("SecondaryBtn")
         self.browse_btn.setProperty("class", "secondary-btn")
-        self.browse_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
-        self.browse_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.browse_btn.setFixedWidth(130)
         self.browse_btn.setFixedHeight(34)
         self.browse_btn.clicked.connect(self._open_file_dialog)

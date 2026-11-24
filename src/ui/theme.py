@@ -122,20 +122,24 @@ QLineEdit#SearchBox:focus {
    ========================================================================== */
 
 QFrame#CategoryBar {
-    background-color: transparent;
-    border: none;
+    background: qlineargradient(
+        x1:0, y1:0, x2:0, y2:1,
+        stop:0 rgba(18, 18, 20, 0.98),
+        stop:1 rgba(6, 6, 8, 0.98)
+    );
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 QPushButton#CategoryChip,
 QPushButton[class~="category-chip"],
 QPushButton[class="category-chip"],
 QPushButton.category-chip {
-    min-height: 34px;
-    max-height: 34px;
-    border-radius: 17px;
+    min-height: 36px;
+    max-height: 36px;
+    border-radius: 18px;
     padding: 0px 20px;
     border: 1px solid rgba(255, 255, 255, 0.12);
-    border-top: 1px solid rgba(255, 255, 255, 0.26);
+    border-top: 1px solid rgba(255, 255, 255, 0.28);
     background: qlineargradient(
         x1:0, y1:0, x2:0, y2:1,
         stop:0 rgba(255, 255, 255, 0.08),
@@ -165,9 +169,9 @@ QPushButton#CategoryChip:checked,
 QPushButton[class~="category-chip"]:checked,
 QPushButton[class="category-chip"]:checked,
 QPushButton.category-chip:checked {
-    min-height: 34px;
-    max-height: 34px;
-    border-radius: 17px;
+    min-height: 36px;
+    max-height: 36px;
+    border-radius: 18px;
     background: qlineargradient(
         x1:0, y1:0, x2:0, y2:1,
         stop:0 #FFFFFF,
@@ -178,9 +182,28 @@ QPushButton.category-chip:checked {
     border: 1px solid #FFFFFF;
 }
 
+QPushButton#CategoryChip:checked:hover,
+QPushButton[class~="category-chip"]:checked:hover {
+    background: #FFFFFF;
+    color: #000000;
+    font-weight: 800;
+    border: 1px solid #FFFFFF;
+}
+
 /* ==========================================================================
-   LIQUID GLASS TOOL CARDS (Specular Meniscus + 135° Reflection)
+   LIQUID GLASS TOOL CARDS & ICON TILES
    ========================================================================== */
+
+QFrame#ToolIconTile {
+    background: qlineargradient(
+        x1:0, y1:0, x2:0, y2:1,
+        stop:0 rgba(255, 255, 255, 0.12),
+        stop:1 rgba(255, 255, 255, 0.03)
+    );
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-top: 1px solid rgba(255, 255, 255, 0.38);
+    border-radius: 12px;
+}
 
 QFrame#ToolCard,
 QFrame[class~="tool-card"],
@@ -194,7 +217,7 @@ QFrame.tool-card {
         stop:1 rgba(255, 255, 255, 0.005)
     );
     border: 1px solid rgba(255, 255, 255, 0.10);
-    border-top: 1px solid rgba(255, 255, 255, 0.26);
+    border-top: 1px solid rgba(255, 255, 255, 0.28);
     border-left: 1px solid rgba(255, 255, 255, 0.18);
     border-radius: 16px;
 }
@@ -211,8 +234,8 @@ QFrame.tool-card:hover {
         stop:1 rgba(255, 255, 255, 0.012)
     );
     border: 1px solid rgba(255, 255, 255, 0.28);
-    border-top: 1px solid rgba(255, 255, 255, 0.55);
-    border-left: 1px solid rgba(255, 255, 255, 0.38);
+    border-top: 1px solid rgba(255, 255, 255, 0.60);
+    border-left: 1px solid rgba(255, 255, 255, 0.40);
 }
 
 QFrame#ToolCard:pressed,
@@ -246,17 +269,18 @@ QLabel[class~="tool-badge"],
 QLabel[class="tool-badge"],
 QLabel.tool-badge {
     font-size: 10px;
-    font-weight: 800;
+    font-weight: 700;
+    letter-spacing: 0.5px;
     padding: 3px 10px;
-    border-radius: 9px;
+    border-radius: 10px;
     background: qlineargradient(
         x1:0, y1:0, x2:0, y2:1,
-        stop:0 rgba(255, 255, 255, 0.12),
-        stop:1 rgba(255, 255, 255, 0.04)
+        stop:0 rgba(255, 255, 255, 0.10),
+        stop:1 rgba(255, 255, 255, 0.03)
     );
     color: #E4E4E7;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    border-top: 1px solid rgba(255, 255, 255, 0.30);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-top: 1px solid rgba(255, 255, 255, 0.28);
 }
 
 /* ==========================================================================
@@ -400,10 +424,12 @@ QPushButton.primary-btn {
     );
     color: #000000;
     border: 1px solid #FFFFFF;
-    border-radius: 10px;
-    padding: 10px 24px;
+    border-radius: 12px;
+    min-height: 44px;
+    padding: 0px 24px;
     font-weight: 800;
     font-size: 13px;
+    letter-spacing: 0.2px;
     outline: none;
 }
 QPushButton#PrimaryBtn:hover,
@@ -422,8 +448,7 @@ QPushButton[class~="primary-btn"]:pressed,
 QPushButton[class="primary-btn"]:pressed,
 QPushButton.primary-btn:pressed {
     background: #D4D4D8;
-    padding-top: 11px;
-    padding-bottom: 9px;
+    padding-top: 2px;
 }
 QPushButton#PrimaryBtn:disabled,
 QPushButton[class~="primary-btn"]:disabled,
@@ -448,7 +473,8 @@ QPushButton.secondary-btn {
     border: 1px solid rgba(255, 255, 255, 0.14);
     border-top: 1px solid rgba(255, 255, 255, 0.28);
     border-radius: 10px;
-    padding: 8px 16px;
+    min-height: 36px;
+    padding: 0px 16px;
     font-weight: 600;
     font-size: 13px;
     outline: none;
@@ -471,8 +497,82 @@ QPushButton[class~="secondary-btn"]:pressed,
 QPushButton[class="secondary-btn"]:pressed,
 QPushButton.secondary-btn:pressed {
     background: rgba(255, 255, 255, 0.04);
-    padding-top: 9px;
-    padding-bottom: 7px;
+    padding-top: 2px;
+}
+
+/* Danger / Destructive Button (Smoked Rose Glass) */
+QPushButton#DangerBtn,
+QPushButton[class~="danger-btn"],
+QPushButton[class="danger-btn"],
+QPushButton.danger-btn {
+    background: qlineargradient(
+        x1:0, y1:0, x2:0, y2:1,
+        stop:0 rgba(239, 68, 68, 0.08),
+        stop:1 rgba(239, 68, 68, 0.02)
+    );
+    color: #EF4444;
+    border: 1px solid rgba(239, 68, 68, 0.22);
+    border-top: 1px solid rgba(239, 68, 68, 0.40);
+    border-radius: 10px;
+    min-height: 34px;
+    padding: 0px 16px;
+    font-weight: 600;
+    font-size: 13px;
+    outline: none;
+}
+QPushButton#DangerBtn:hover,
+QPushButton[class~="danger-btn"]:hover,
+QPushButton[class="danger-btn"]:hover,
+QPushButton.danger-btn:hover {
+    background: qlineargradient(
+        x1:0, y1:0, x2:0, y2:1,
+        stop:0 rgba(239, 68, 68, 0.18),
+        stop:1 rgba(239, 68, 68, 0.06)
+    );
+    border-color: rgba(239, 68, 68, 0.45);
+    border-top: 1px solid rgba(239, 68, 68, 0.70);
+    color: #F87171;
+}
+QPushButton#DangerBtn:pressed,
+QPushButton[class~="danger-btn"]:pressed,
+QPushButton[class="danger-btn"]:pressed,
+QPushButton.danger-btn:pressed {
+    background: rgba(239, 68, 68, 0.12);
+    padding-top: 2px;
+}
+
+/* Micro Action Button (Thumbnail / PageCard Controls) */
+QPushButton#MicroBtn,
+QPushButton[class~="micro-btn"],
+QPushButton[class="micro-btn"],
+QPushButton.micro-btn {
+    background: qlineargradient(
+        x1:0, y1:0, x2:0, y2:1,
+        stop:0 rgba(255, 255, 255, 0.08),
+        stop:1 rgba(255, 255, 255, 0.02)
+    );
+    color: #E4E4E7;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-top: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    outline: none;
+}
+QPushButton#MicroBtn:hover,
+QPushButton[class~="micro-btn"]:hover,
+QPushButton[class="micro-btn"]:hover,
+QPushButton.micro-btn:hover {
+    background: rgba(255, 255, 255, 0.18);
+    border-color: rgba(255, 255, 255, 0.35);
+    border-top: 1px solid rgba(255, 255, 255, 0.60);
+    color: #FFFFFF;
+}
+QPushButton#MicroBtn:pressed,
+QPushButton[class~="micro-btn"]:pressed,
+QPushButton[class="micro-btn"]:pressed,
+QPushButton.micro-btn:pressed {
+    background: rgba(255, 255, 255, 0.06);
 }
 
 /* ==========================================================================
@@ -621,39 +721,53 @@ QProgressBar::chunk {
     border-radius: 6px;
 }
 
-/* Minimalist Scrollbar */
+/* Minimalist Liquid Glass Scrollbar */
 QScrollBar:vertical {
     background: transparent;
-    width: 6px;
-    margin: 0px;
+    width: 8px;
+    margin: 2px 2px 2px 0px;
 }
 QScrollBar::handle:vertical {
-    background: rgba(255, 255, 255, 0.18);
-    min-height: 24px;
-    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.20);
+    min-height: 28px;
+    border-radius: 4px;
 }
 QScrollBar::handle:vertical:hover {
-    background: rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.45);
+}
+QScrollBar::handle:vertical:pressed {
+    background: rgba(255, 255, 255, 0.65);
 }
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
     height: 0px;
+    background: transparent;
+}
+QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
+    background: transparent;
 }
 
 QScrollBar:horizontal {
     background: transparent;
-    height: 6px;
-    margin: 0px;
+    height: 8px;
+    margin: 0px 2px 2px 2px;
 }
 QScrollBar::handle:horizontal {
-    background: rgba(255, 255, 255, 0.18);
-    min-width: 24px;
-    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.20);
+    min-width: 28px;
+    border-radius: 4px;
 }
 QScrollBar::handle:horizontal:hover {
-    background: rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.45);
+}
+QScrollBar::handle:horizontal:pressed {
+    background: rgba(255, 255, 255, 0.65);
 }
 QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
     width: 0px;
+    background: transparent;
+}
+QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal {
+    background: transparent;
 }
 
 /* Dialogs & MessageBoxes */
@@ -750,17 +864,21 @@ QLineEdit#SearchBox:focus {
 
 /* Category Filter Bar / Chips */
 QFrame#CategoryBar {
-    background-color: transparent;
-    border: none;
+    background: qlineargradient(
+        x1:0, y1:0, x2:0, y2:1,
+        stop:0 rgba(248, 248, 250, 0.98),
+        stop:1 rgba(240, 240, 243, 0.98)
+    );
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
 }
 
 QPushButton#CategoryChip,
 QPushButton[class~="category-chip"],
 QPushButton[class="category-chip"],
 QPushButton.category-chip {
-    min-height: 34px;
-    max-height: 34px;
-    border-radius: 17px;
+    min-height: 36px;
+    max-height: 36px;
+    border-radius: 18px;
     padding: 0px 20px;
     border: 1px solid #E4E4E7;
     background-color: #FFFFFF;
@@ -781,16 +899,29 @@ QPushButton#CategoryChip:checked,
 QPushButton[class~="category-chip"]:checked,
 QPushButton[class="category-chip"]:checked,
 QPushButton.category-chip:checked {
-    min-height: 34px;
-    max-height: 34px;
-    border-radius: 17px;
+    min-height: 36px;
+    max-height: 36px;
+    border-radius: 18px;
     background-color: #09090B;
     color: #FFFFFF;
     font-weight: 700;
     border: 1px solid #09090B;
 }
+QPushButton#CategoryChip:checked:hover,
+QPushButton[class~="category-chip"]:checked:hover {
+    background-color: #18181B;
+    color: #FFFFFF;
+    font-weight: 700;
+    border: 1px solid #18181B;
+}
 
-/* Tool Cards */
+/* Tool Cards & Icon Tiles */
+QFrame#ToolIconTile {
+    background-color: #F4F4F5;
+    border: 1px solid #E4E4E7;
+    border-radius: 12px;
+}
+
 QFrame#ToolCard,
 QFrame[class~="tool-card"],
 QFrame[class="tool-card"],
@@ -854,8 +985,9 @@ QLabel[class="tool-badge"],
 QLabel.tool-badge {
     font-size: 10px;
     font-weight: 700;
+    letter-spacing: 0.5px;
     padding: 3px 10px;
-    border-radius: 8px;
+    border-radius: 10px;
     background-color: #F4F4F5;
     color: #09090B;
     border: 1px solid #E4E4E7;
@@ -932,10 +1064,12 @@ QPushButton.primary-btn {
     background-color: #09090B;
     color: #FFFFFF;
     border: 1px solid #09090B;
-    border-radius: 10px;
-    padding: 10px 24px;
+    border-radius: 12px;
+    min-height: 44px;
+    padding: 0px 24px;
     font-weight: 800;
     font-size: 13px;
+    letter-spacing: 0.2px;
     outline: none;
 }
 QPushButton#PrimaryBtn:hover,
@@ -950,8 +1084,7 @@ QPushButton[class~="primary-btn"]:pressed,
 QPushButton[class="primary-btn"]:pressed,
 QPushButton.primary-btn:pressed {
     background-color: #3F3F46;
-    padding-top: 11px;
-    padding-bottom: 9px;
+    padding-top: 2px;
 }
 QPushButton#PrimaryBtn:disabled,
 QPushButton[class~="primary-btn"]:disabled,
@@ -970,7 +1103,8 @@ QPushButton.secondary-btn {
     color: #09090B;
     border: 1px solid #E4E4E7;
     border-radius: 10px;
-    padding: 8px 16px;
+    min-height: 36px;
+    padding: 0px 16px;
     font-weight: 600;
     font-size: 13px;
     outline: none;
@@ -988,8 +1122,65 @@ QPushButton[class~="secondary-btn"]:pressed,
 QPushButton[class="secondary-btn"]:pressed,
 QPushButton.secondary-btn:pressed {
     background-color: #E4E4E7;
-    padding-top: 9px;
-    padding-bottom: 7px;
+    padding-top: 2px;
+}
+
+/* Danger / Destructive Button */
+QPushButton#DangerBtn,
+QPushButton[class~="danger-btn"],
+QPushButton[class="danger-btn"],
+QPushButton.danger-btn {
+    background-color: #FEF2F2;
+    color: #DC2626;
+    border: 1px solid #FECACA;
+    border-radius: 10px;
+    min-height: 34px;
+    padding: 0px 16px;
+    font-weight: 600;
+    font-size: 13px;
+    outline: none;
+}
+QPushButton#DangerBtn:hover,
+QPushButton[class~="danger-btn"]:hover,
+QPushButton[class="danger-btn"]:hover,
+QPushButton.danger-btn:hover {
+    background-color: #FEE2E2;
+    border-color: #FCA5A5;
+    color: #B91C1C;
+}
+QPushButton#DangerBtn:pressed,
+QPushButton[class~="danger-btn"]:pressed,
+QPushButton[class="danger-btn"]:pressed,
+QPushButton.danger-btn:pressed {
+    background-color: #FECACA;
+    padding-top: 2px;
+}
+
+/* Micro Action Button */
+QPushButton#MicroBtn,
+QPushButton[class~="micro-btn"],
+QPushButton[class="micro-btn"],
+QPushButton.micro-btn {
+    background-color: #F4F4F5;
+    color: #09090B;
+    border: 1px solid #E4E4E7;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    outline: none;
+}
+QPushButton#MicroBtn:hover,
+QPushButton[class~="micro-btn"]:hover,
+QPushButton[class="micro-btn"]:hover,
+QPushButton.micro-btn:hover {
+    background-color: #E4E4E7;
+    border-color: #D4D4D8;
+}
+QPushButton#MicroBtn:pressed,
+QPushButton[class~="micro-btn"]:pressed,
+QPushButton[class="micro-btn"]:pressed,
+QPushButton.micro-btn:pressed {
+    background-color: #D4D4D8;
 }
 
 /* Input Fields */
@@ -1128,36 +1319,50 @@ QProgressBar::chunk {
 /* Minimalist Scrollbar */
 QScrollBar:vertical {
     background: transparent;
-    width: 6px;
-    margin: 0px;
+    width: 8px;
+    margin: 2px 2px 2px 0px;
 }
 QScrollBar::handle:vertical {
     background: #D4D4D8;
-    min-height: 24px;
-    border-radius: 3px;
+    min-height: 28px;
+    border-radius: 4px;
 }
 QScrollBar::handle:vertical:hover {
     background: #A1A1AA;
 }
+QScrollBar::handle:vertical:pressed {
+    background: #71717A;
+}
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
     height: 0px;
+    background: transparent;
+}
+QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
+    background: transparent;
 }
 
 QScrollBar:horizontal {
     background: transparent;
-    height: 6px;
-    margin: 0px;
+    height: 8px;
+    margin: 0px 2px 2px 2px;
 }
 QScrollBar::handle:horizontal {
     background: #D4D4D8;
-    min-width: 24px;
-    border-radius: 3px;
+    min-width: 28px;
+    border-radius: 4px;
 }
 QScrollBar::handle:horizontal:hover {
     background: #A1A1AA;
 }
+QScrollBar::handle:horizontal:pressed {
+    background: #71717A;
+}
 QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
     width: 0px;
+    background: transparent;
+}
+QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal {
+    background: transparent;
 }
 
 /* Dialogs & MessageBoxes */
@@ -1193,3 +1398,27 @@ QToolTip {
     font-size: 11px;
 }
 """
+
+from PyQt6.QtWidgets import QProxyStyle, QStyle, QStyleOptionButton
+
+
+class LiquidGlassProxyStyle(QProxyStyle):
+    """
+    Application-wide Proxy Style that enforces clean liquid glass aesthetics
+    and permanently suppresses native dotted focus frames (PE_FrameFocusRect
+    and State_HasFocus in CE_PushButtonLabel) across all buttons, chips, and controls.
+    """
+    def drawPrimitive(self, element, option, painter, widget=None):
+        if element == QStyle.PrimitiveElement.PE_FrameFocusRect:
+            return  # Suppress dotted focus outline globally
+        super().drawPrimitive(element, option, painter, widget)
+
+    def drawControl(self, element, option, painter, widget=None):
+        if element == QStyle.ControlElement.CE_PushButtonLabel:
+            if isinstance(option, QStyleOptionButton):
+                opt = QStyleOptionButton(option)
+                opt.state &= ~QStyle.StateFlag.State_HasFocus
+                super().drawControl(element, opt, painter, widget)
+                return
+        super().drawControl(element, option, painter, widget)
+

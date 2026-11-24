@@ -21,7 +21,8 @@ def main():
     )
 
     app = QApplication(sys.argv)
-    app.setStyle("Fusion")
+    from src.ui.theme import LiquidGlassProxyStyle
+    app.setStyle(LiquidGlassProxyStyle("Fusion"))
     app.setApplicationName("FileHub PDF Studio")
     app.setOrganizationName("FileHub")
 

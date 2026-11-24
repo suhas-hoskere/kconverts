@@ -2,11 +2,12 @@ import os
 from typing import Optional, Callable
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
-    QProgressBar, QMessageBox, QFileDialog, QFrame
+    QProgressBar, QMessageBox, QFileDialog, QFrame, QScrollArea, QSizePolicy
 )
 from PyQt6.QtCore import Qt, pyqtSignal, QUrl
 from PyQt6.QtGui import QCursor, QDesktopServices
 from src.ui.components.worker import TaskWorker
+from src.ui.components.glass_button import GlassButton
 
 
 class BaseToolView(QWidget):
@@ -20,9 +21,26 @@ class BaseToolView(QWidget):
         self.worker: Optional[TaskWorker] = None
         self.last_output_path = ""
 
-        # Main layout
-        self.main_layout = QVBoxLayout(self)
-        self.main_layout.setContentsMargins(30, 24, 30, 24)
+        # Root layout with centered studio workspace and scroll area
+        root_layout = QVBoxLayout(self)
+        root_layout.setContentsMargins(0, 0, 0, 0)
+        root_layout.setSpacing(0)
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.verticalScrollBar().setSingleStep(30)
+        scroll.setStyleSheet("QScrollArea { border: none; background: transparent; }")
+
+        outer_widget = QWidget()
+        outer_layout = QHBoxLayout(outer_widget)
+        outer_layout.setContentsMargins(0, 0, 0, 0)
+        outer_layout.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+
+        studio_container = QWidget()
+        studio_container.setMaximumWidth(1040)
+        studio_container.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        self.main_layout = QVBoxLayout(studio_container)
+        self.main_layout.setContentsMargins(28, 20, 28, 28)
         self.main_layout.setSpacing(16)
 
         self._build_header()
@@ -35,17 +53,22 @@ class BaseToolView(QWidget):
         # Progress and Action Footer
         self._build_footer()
 
+        # Bottom stretch to keep controls compactly unified and eliminate empty vertical voids
+        self.main_layout.addStretch(1)
+
+        outer_layout.addWidget(studio_container)
+        scroll.setWidget(outer_widget)
+        root_layout.addWidget(scroll)
+
     def _build_header(self):
         # 1. Top navigation breadcrumb bar
         nav_bar = QHBoxLayout()
         nav_bar.setContentsMargins(0, 0, 0, 0)
         nav_bar.setSpacing(12)
 
-        back_btn = QPushButton("←  Back to Tools")
+        back_btn = GlassButton("←  Back to Tools")
         back_btn.setObjectName("SecondaryBtn")
         back_btn.setProperty("class", "secondary-btn")
-        back_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
-        back_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         back_btn.setFixedHeight(34)
         back_btn.setFixedWidth(140)
         back_btn.clicked.connect(self.back_to_home.emit)
@@ -84,22 +107,37 @@ class BaseToolView(QWidget):
         b_layout.setSpacing(6)
 
         title_row = QHBoxLayout()
-        title_row.setSpacing(12)
+        title_row.setSpacing(14)
         title_row.setAlignment(Qt.AlignmentFlag.AlignVCenter)
 
+        icon_tile = QFrame()
+        icon_tile.setObjectName("ToolIconTile")
+        icon_tile.setFixedSize(44, 44)
+        it_layout = QVBoxLayout(icon_tile)
+        it_layout.setContentsMargins(0, 0, 0, 0)
+        it_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
         icon_box = QLabel(self.icon)
-        icon_box.setStyleSheet("font-size: 26px; background: transparent;")
-        title_row.addWidget(icon_box)
+        icon_box.setStyleSheet("font-size: 22px; background: transparent;")
+        icon_box.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        it_layout.addWidget(icon_box)
+        title_row.addWidget(icon_tile)
+
+        title_vbox = QVBoxLayout()
+        title_vbox.setSpacing(2)
+        title_vbox.setAlignment(Qt.AlignmentFlag.AlignVCenter)
 
         t_lbl = QLabel(self.title)
         t_lbl.setStyleSheet("font-size: 20px; font-weight: 800; color: #FFFFFF; background: transparent;")
-        title_row.addWidget(t_lbl)
-        title_row.addStretch()
-        b_layout.addLayout(title_row)
+        title_vbox.addWidget(t_lbl)
 
         s_lbl = QLabel(self.subtitle)
-        s_lbl.setStyleSheet("font-size: 13px; color: #A1A1AA; background: transparent; padding-left: 38px;")
-        b_layout.addWidget(s_lbl)
+        s_lbl.setStyleSheet("font-size: 13px; color: #A1A1AA; background: transparent;")
+        title_vbox.addWidget(s_lbl)
+
+        title_row.addLayout(title_vbox)
+        title_row.addStretch()
+        b_layout.addLayout(title_row)
 
         self.main_layout.addWidget(banner)
 
@@ -127,11 +165,9 @@ class BaseToolView(QWidget):
         action_row = QHBoxLayout()
         action_row.addStretch()
 
-        self.action_btn = QPushButton(f"Execute {self.title}")
+        self.action_btn = GlassButton(f"Execute {self.title}")
         self.action_btn.setObjectName("PrimaryBtn")
         self.action_btn.setProperty("class", "primary-btn")
-        self.action_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
-        self.action_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.action_btn.setFixedHeight(44)
         self.action_btn.setMinimumWidth(200)
         self.action_btn.clicked.connect(self.on_action_clicked)

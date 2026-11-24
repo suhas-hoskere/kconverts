@@ -27,7 +27,9 @@ class FileListWidget(QWidget):
         header_layout.addStretch()
 
         clear_btn = QPushButton("Clear All")
-        clear_btn.setStyleSheet("color: #EF4444; background: transparent; border: none; font-size: 12px; font-weight: 600; padding: 4px 8px;")
+        clear_btn.setObjectName("DangerBtn")
+        clear_btn.setProperty("class", "danger-btn")
+        clear_btn.setFixedHeight(28)
         clear_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         clear_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         clear_btn.clicked.connect(self.clear_files)
@@ -59,8 +61,8 @@ class FileListWidget(QWidget):
         btn_layout.addWidget(down_btn)
 
         remove_btn = QPushButton("✖ Remove")
-        remove_btn.setObjectName("SecondaryBtn")
-        remove_btn.setProperty("class", "secondary-btn")
+        remove_btn.setObjectName("DangerBtn")
+        remove_btn.setProperty("class", "danger-btn")
         remove_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         remove_btn.clicked.connect(self._remove_selected)
         btn_layout.addWidget(remove_btn)

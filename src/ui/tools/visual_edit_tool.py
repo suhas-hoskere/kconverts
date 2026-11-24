@@ -207,10 +207,11 @@ class EditPdfToolView(BaseToolView):
         tb_layout.addWidget(undo_btn)
 
         clear_btn = QPushButton("🗑 Clear Page")
-        clear_btn.setProperty("class", "secondary-btn")
+        clear_btn.setObjectName("DangerBtn")
+        clear_btn.setProperty("class", "danger-btn")
         clear_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         clear_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
-        clear_btn.setFixedWidth(100)
+        clear_btn.setFixedWidth(110)
         clear_btn.clicked.connect(self._clear_page_annotations)
         tb_layout.addWidget(clear_btn)
 

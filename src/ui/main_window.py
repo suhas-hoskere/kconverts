@@ -3,12 +3,13 @@ from typing import Dict, List
 from PyQt6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QPushButton, QLineEdit, QScrollArea, QGridLayout, QStackedWidget,
-    QFrame, QButtonGroup, QGraphicsOpacityEffect
+    QFrame, QButtonGroup, QGraphicsOpacityEffect, QApplication
 )
 from PyQt6.QtCore import Qt, QPropertyAnimation, QEasingCurve
 from PyQt6.QtGui import QCursor
 
-from src.ui.theme import MODERN_DARK_THEME, MODERN_LIGHT_THEME
+from src.ui.theme import MODERN_DARK_THEME, MODERN_LIGHT_THEME, LiquidGlassProxyStyle
+from src.ui.components.glass_button import GlassButton
 from src.ui.components.tool_card import ToolCardWidget
 from src.ui.tools import (
     MergeToolView, SplitToolView, OrganizeToolView, RotateToolView, CropToolView,
@@ -312,12 +313,18 @@ class AnimatedStackedWidget(QStackedWidget):
         self.fade_anim.setStartValue(0.0)
         self.fade_anim.setEndValue(1.0)
         self.fade_anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self.fade_anim.finished.connect(lambda: target_widget.setGraphicsEffect(None))
         self.fade_anim.start()
 
 
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
+        # Enforce global LiquidGlassProxyStyle to eliminate dotted focus rectangles
+        app = QApplication.instance()
+        if app and not isinstance(app.style(), LiquidGlassProxyStyle):
+            app.setStyle(LiquidGlassProxyStyle("Fusion"))
+
         self.setWindowTitle("FileHub PDF Studio — 100% Offline & Free")
         self.resize(1280, 860)
         self.setMinimumSize(960, 640)
@@ -387,11 +394,9 @@ class MainWindow(QMainWindow):
         layout.addSpacing(16)
 
         # Theme toggle button
-        self.theme_btn = QPushButton("☀️ Light")
+        self.theme_btn = GlassButton("☀️ Light")
         self.theme_btn.setObjectName("SecondaryBtn")
         self.theme_btn.setProperty("class", "secondary-btn")
-        self.theme_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
-        self.theme_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.theme_btn.setFixedWidth(90)
         self.theme_btn.clicked.connect(self._toggle_theme)
         layout.addWidget(self.theme_btn)
@@ -420,7 +425,7 @@ class MainWindow(QMainWindow):
         bar = QFrame()
         bar.setObjectName("CategoryBar")
         bar_layout = QHBoxLayout(bar)
-        bar_layout.setContentsMargins(0, 0, 0, 0)
+        bar_layout.setContentsMargins(36, 12, 36, 12)
         bar_layout.setSpacing(10)
 
         self.cat_group = QButtonGroup(self)
@@ -437,13 +442,11 @@ class MainWindow(QMainWindow):
 
         for idx, (label, cat_id) in enumerate(categories):
             count = len(TOOLS_REGISTRY) if cat_id == "all" else sum(1 for t in TOOLS_REGISTRY if t["category"] == cat_id)
-            btn = QPushButton(f"{label}  ({count})")
+            btn = GlassButton(f"{label}  ({count})")
             btn.setObjectName("CategoryChip")
             btn.setProperty("class", "category-chip")
             btn.setFixedHeight(36)
             btn.setCheckable(True)
-            btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-            btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
             if idx == 0:
                 btn.setChecked(True)
             btn.clicked.connect(lambda checked, c=cat_id: self._on_filter_category(c))
@@ -455,12 +458,25 @@ class MainWindow(QMainWindow):
         return bar
 
     def _create_dashboard(self) -> QWidget:
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
+        # Fixed Sticky Category Navigation Bar + Smooth Scrollable Tool Grid
+        dashboard = QWidget()
+        dash_layout = QVBoxLayout(dashboard)
+        dash_layout.setContentsMargins(0, 0, 0, 0)
+        dash_layout.setSpacing(0)
+
+        # Sticky Pinned Category Bar
+        cat_bar = self._create_category_bar()
+        dash_layout.addWidget(cat_bar)
+
+        # Scrollable Viewport with ergonomic wheel step
+        self.dashboard_scroll = QScrollArea()
+        self.dashboard_scroll.setWidgetResizable(True)
+        self.dashboard_scroll.verticalScrollBar().setSingleStep(40)
+        self.dashboard_scroll.verticalScrollBar().setPageStep(240)
 
         container = QWidget()
         v_layout = QVBoxLayout(container)
-        v_layout.setContentsMargins(36, 28, 36, 36)
+        v_layout.setContentsMargins(36, 24, 36, 36)
         v_layout.setSpacing(20)
 
         banner = QVBoxLayout()
@@ -473,10 +489,6 @@ class MainWindow(QMainWindow):
         sub.setProperty("class", "text-muted")
         banner.addWidget(sub)
         v_layout.addLayout(banner)
-
-        # Horizontal Category Chips
-        cat_bar = self._create_category_bar()
-        v_layout.addWidget(cat_bar)
 
         self.grid_container = QWidget()
         self.grid_layout = QGridLayout(self.grid_container)
@@ -531,11 +543,9 @@ class MainWindow(QMainWindow):
         es_sub.setAlignment(Qt.AlignmentFlag.AlignCenter)
         es_layout.addWidget(es_sub)
 
-        clear_search_btn = QPushButton("Clear Search")
+        clear_search_btn = GlassButton("Clear Search")
         clear_search_btn.setObjectName("SecondaryBtn")
         clear_search_btn.setProperty("class", "secondary-btn")
-        clear_search_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        clear_search_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
         clear_search_btn.setFixedWidth(130)
         clear_search_btn.setFixedHeight(34)
         clear_search_btn.clicked.connect(self.search_box.clear)
@@ -548,8 +558,9 @@ class MainWindow(QMainWindow):
 
         v_layout.addStretch()
 
-        scroll.setWidget(container)
-        return scroll
+        self.dashboard_scroll.setWidget(container)
+        dash_layout.addWidget(self.dashboard_scroll, stretch=1)
+        return dashboard
 
     def _render_cards_grid(self, visible_ids: List[str]):
         while self.grid_layout.count():
@@ -668,3 +679,5 @@ class MainWindow(QMainWindow):
                     matches.append(info["id"])
 
         self._render_cards_grid(matches)
+        if hasattr(self, 'dashboard_scroll') and self.dashboard_scroll:
+            self.dashboard_scroll.verticalScrollBar().setValue(0)

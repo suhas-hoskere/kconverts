@@ -12,7 +12,7 @@ class ToolCardWidget(QFrame):
         self.setObjectName("ToolCard")
         self.setProperty("class", "tool-card")
         self.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
-        self.setMinimumSize(240, 130)
+        self.setMinimumSize(250, 142)
 
         # Deep ambient glass drop shadow
         self.shadow = QGraphicsDropShadowEffect(self)
@@ -23,20 +23,31 @@ class ToolCardWidget(QFrame):
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(18, 16, 18, 16)
-        layout.setSpacing(8)
+        layout.setSpacing(10)
 
-        # Top row: Icon and Category badge
+        # Top row: Frosted Icon Tile and Category badge
         top_layout = QHBoxLayout()
+
+        icon_tile = QFrame()
+        icon_tile.setObjectName("ToolIconTile")
+        icon_tile.setProperty("class", "tool-icon-tile")
+        icon_tile.setFixedSize(44, 44)
+        tile_layout = QVBoxLayout(icon_tile)
+        tile_layout.setContentsMargins(0, 0, 0, 0)
+        tile_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
         icon_label = QLabel(icon)
-        icon_label.setStyleSheet("font-size: 24px; background: transparent;")
-        top_layout.addWidget(icon_label)
+        icon_label.setStyleSheet("font-size: 22px; background: transparent;")
+        icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        tile_layout.addWidget(icon_label)
+        top_layout.addWidget(icon_tile)
 
         top_layout.addStretch()
 
         cat_badge = QLabel(category.upper())
         cat_badge.setObjectName("ToolBadge")
         cat_badge.setProperty("class", "tool-badge")
-        top_layout.addWidget(cat_badge)
+        top_layout.addWidget(cat_badge, alignment=Qt.AlignmentFlag.AlignTop)
         layout.addLayout(top_layout)
 
         # Title
