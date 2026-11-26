@@ -192,9 +192,17 @@ class EditPdfToolView(BaseToolView):
 
         # Text input field
         self.text_input = QLineEdit()
-        self.text_input.setPlaceholderText("Enter text to place, then click on page...")
-        self.text_input.setFixedWidth(240)
+        self.text_input.setPlaceholderText("New text...")
+        self.text_input.setFixedWidth(140)
         tb_layout.addWidget(self.text_input)
+
+        find_replace_btn = QPushButton("🔍 Replace All")
+        find_replace_btn.setProperty("class", "secondary-btn")
+        find_replace_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        find_replace_btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
+        find_replace_btn.setFixedWidth(105)
+        find_replace_btn.clicked.connect(self._open_find_replace_dialog)
+        tb_layout.addWidget(find_replace_btn)
 
         tb_layout.addStretch()
 
@@ -240,6 +248,7 @@ class EditPdfToolView(BaseToolView):
             self.total_pages = get_pdf_page_count(self.selected_file)
             self.current_page_idx = 0
             self.annotations_by_page = {i: [] for i in range(self.total_pages)}
+            self.drop_zone.setVisible(False)
             self.editor_container.setVisible(True)
             self._render_current_page()
 
@@ -272,25 +281,98 @@ class EditPdfToolView(BaseToolView):
             self.current_page_idx += 1
             self._render_current_page()
 
+    def _open_find_replace_dialog(self):
+        if not self.selected_file:
+            QMessageBox.information(self, "No Document", "Please load a PDF document first.")
+            return
+
+        find_str, ok1 = QInputDialog.getText(self, "Find & Replace", "Enter text to find in document:")
+        if not ok1 or not find_str:
+            return
+
+        replace_str, ok2 = QInputDialog.getText(self, "Find & Replace", f"Replace all occurrences of '{find_str}' with:")
+        if not ok2:
+            return
+
+        from src.engine.editor import find_and_replace_text
+        import tempfile
+        out_temp = os.path.join(tempfile.gettempdir(), f"replaced_{os.path.basename(self.selected_file)}")
+        count = find_and_replace_text(self.selected_file, out_temp, find_str, replace_str)
+
+        if count > 0:
+            self.selected_file = out_temp
+            self.annotations_by_page = {i: [] for i in range(self.total_pages)}
+            self._render_current_page()
+            QMessageBox.information(self, "Replaced", f"Successfully replaced {count} occurrence(s) across document.")
+        else:
+            QMessageBox.information(self, "Not Found", f"No occurrences of '{find_str}' were found.")
+
     def _on_canvas_clicked(self, x: float, y: float):
         tool = self.tool_combo.currentData()
         page_annots = self.annotations_by_page.setdefault(self.current_page_idx, [])
 
         if tool == "text":
-            txt = self.text_input.text().strip()
-            if not txt:
-                txt, ok = QInputDialog.getText(self, "Add Text", "Enter text to place at this location:")
-                if not ok or not txt:
+            # Check if user clicked on existing text in the document
+            existing_word = ""
+            word_rect = None
+            try:
+                doc = pymupdf.open(self.selected_file)
+                page = doc[self.current_page_idx]
+                words = page.get_text("words")
+                doc.close()
+                for w in words:
+                    # w: (x0, y0, x1, y1, "word", block, line, word_no)
+                    if (w[0] - 6 <= x <= w[2] + 6) and (w[1] - 4 <= y <= w[3] + 4):
+                        existing_word = w[4]
+                        word_rect = (w[0], w[1], w[2], w[3])
+                        break
+            except Exception:
+                pass
+
+            if existing_word and word_rect:
+                txt, ok = QInputDialog.getText(
+                    self,
+                    "Edit Existing Text",
+                    f"Replace original text '{existing_word}' with:",
+                    text=existing_word
+                )
+                if not ok:
                     return
 
-            page_annots.append({
-                "type": "text",
-                "x": x,
-                "y": y,
-                "text": txt,
-                "fontsize": 14.0,
-                "color": (0.1, 0.1, 0.1)
-            })
+                # Erase the underlying text with clean whiteout redaction so old text never bleeds through
+                page_annots.append({
+                    "type": "redaction",
+                    "x0": word_rect[0] - 1,
+                    "y0": word_rect[1] - 1,
+                    "x1": word_rect[2] + 1,
+                    "y1": word_rect[3] + 1,
+                    "color": (1.0, 1.0, 1.0)
+                })
+                # Insert replacement text at exact baseline
+                if txt.strip():
+                    page_annots.append({
+                        "type": "text",
+                        "x": word_rect[0],
+                        "y": word_rect[3],
+                        "text": txt,
+                        "fontsize": max(10.0, word_rect[3] - word_rect[1]),
+                        "color": (0.0, 0.0, 0.0)
+                    })
+            else:
+                txt = self.text_input.text().strip()
+                if not txt:
+                    txt, ok = QInputDialog.getText(self, "Add Text", "Enter text to place at this location:")
+                    if not ok or not txt:
+                        return
+
+                page_annots.append({
+                    "type": "text",
+                    "x": x,
+                    "y": y,
+                    "text": txt,
+                    "fontsize": 14.0,
+                    "color": (0.1, 0.1, 0.1)
+                })
 
         elif tool == "redaction_black":
             # Place standard redaction box centered around click

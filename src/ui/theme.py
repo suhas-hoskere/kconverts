@@ -118,6 +118,68 @@ QLineEdit#SearchBox:focus {
 }
 
 /* ==========================================================================
+   SIDEBAR & LIQUID GLASS ITEMS
+   ========================================================================== */
+
+QFrame#Sidebar {
+    background: qlineargradient(
+        x1:0, y1:0, x2:1, y2:0,
+        stop:0 rgba(14, 14, 16, 0.96),
+        stop:1 rgba(6, 6, 8, 0.98)
+    );
+    border-right: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+QPushButton#SidebarItem,
+QPushButton[class~="sidebar-item"],
+QPushButton[class="sidebar-item"],
+QPushButton.sidebar-item {
+    min-height: 40px;
+    max-height: 40px;
+    border-radius: 10px;
+    padding: 0px 14px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #A1A1AA;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    outline: none;
+}
+
+QPushButton#SidebarItem:hover,
+QPushButton[class~="sidebar-item"]:hover {
+    background: qlineargradient(
+        x1:0, y1:0, x2:0, y2:1,
+        stop:0 rgba(255, 255, 255, 0.12),
+        stop:1 rgba(255, 255, 255, 0.04)
+    );
+    color: #FFFFFF;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-top: 1px solid rgba(255, 255, 255, 0.32);
+}
+
+QPushButton#SidebarItem:checked,
+QPushButton[class~="sidebar-item"]:checked {
+    background: qlineargradient(
+        x1:0, y1:0, x2:0, y2:1,
+        stop:0 #FFFFFF,
+        stop:1 #E4E4E7
+    );
+    color: #000000;
+    font-weight: 800;
+    border: 1px solid #FFFFFF;
+}
+
+QPushButton#SidebarItem:checked:hover,
+QPushButton[class~="sidebar-item"]:checked:hover {
+    background: #FFFFFF;
+    color: #000000;
+    font-weight: 800;
+    border: 1px solid #FFFFFF;
+}
+
+/* ==========================================================================
    CATEGORY BAR & LIQUID GLASS CHIPS (Pills)
    ========================================================================== */
 
@@ -858,6 +920,48 @@ QLabel[class~="file-info"], QLabel[class="file-info"], QLabel.file-info { font-w
 QFrame#Header {
     background-color: #FFFFFF;
     border-bottom: 1px solid #E4E4E7;
+}
+
+/* Sidebar (Light Theme) */
+QFrame#Sidebar {
+    background-color: #F4F4F5;
+    border-right: 1px solid #E4E4E7;
+}
+
+QPushButton#SidebarItem,
+QPushButton[class~="sidebar-item"],
+QPushButton[class="sidebar-item"],
+QPushButton.sidebar-item {
+    min-height: 40px;
+    max-height: 40px;
+    border-radius: 10px;
+    padding: 0px 14px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #52525B;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    outline: none;
+}
+
+QPushButton#SidebarItem:hover,
+QPushButton[class~="sidebar-item"]:hover {
+    background-color: #E4E4E7;
+    color: #09090B;
+}
+
+QPushButton#SidebarItem:checked,
+QPushButton[class~="sidebar-item"]:checked {
+    background-color: #09090B;
+    color: #FFFFFF;
+    font-weight: 700;
+}
+
+QPushButton#SidebarItem:checked:hover,
+QPushButton[class~="sidebar-item"]:checked:hover {
+    background-color: #18181B;
+    color: #FFFFFF;
 }
 
 QLineEdit#SearchBox {

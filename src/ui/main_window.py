@@ -297,24 +297,11 @@ TOOLS_REGISTRY = [
 class AnimatedStackedWidget(QStackedWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.fade_anim = None
-        self.effect = None
 
-    def fade_to_widget(self, target_widget, duration=150):
+    def fade_to_widget(self, target_widget, duration=0):
         if self.currentWidget() == target_widget:
             return
-
-        self.effect = QGraphicsOpacityEffect(target_widget)
-        target_widget.setGraphicsEffect(self.effect)
         self.setCurrentWidget(target_widget)
-
-        self.fade_anim = QPropertyAnimation(self.effect, b"opacity")
-        self.fade_anim.setDuration(duration)
-        self.fade_anim.setStartValue(0.0)
-        self.fade_anim.setEndValue(1.0)
-        self.fade_anim.setEasingCurve(QEasingCurve.Type.OutCubic)
-        self.fade_anim.finished.connect(lambda: target_widget.setGraphicsEffect(None))
-        self.fade_anim.start()
 
 
 class MainWindow(QMainWindow):
@@ -347,13 +334,23 @@ class MainWindow(QMainWindow):
         header = self._create_header()
         root_layout.addWidget(header)
 
+        # Body Layout: Left Glass Sidebar + Main Content Stack
+        body_widget = QWidget()
+        body_layout = QHBoxLayout(body_widget)
+        body_layout.setContentsMargins(0, 0, 0, 0)
+        body_layout.setSpacing(0)
+
+        self.sidebar = self._create_sidebar()
+        body_layout.addWidget(self.sidebar)
+
         self.stack = AnimatedStackedWidget()
         self.dashboard_widget = self._create_dashboard()
         self.stack.addWidget(self.dashboard_widget)
 
         self._init_tool_views()
 
-        root_layout.addWidget(self.stack, stretch=1)
+        body_layout.addWidget(self.stack, stretch=1)
+        root_layout.addWidget(body_widget, stretch=1)
 
         # Global Ergonomic Shortcuts (Ctrl+K, Ctrl+F for Search, Esc to return/clear)
         QShortcut(QKeySequence("Ctrl+K"), self, activated=self._focus_search)
@@ -419,16 +416,6 @@ class MainWindow(QMainWindow):
         self.theme_btn.clicked.connect(self._toggle_theme)
         layout.addWidget(self.theme_btn)
 
-        layout.addSpacing(16)
-
-        badge = QLabel("●  OFFLINE READY")
-        badge.setStyleSheet(
-            "background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 rgba(52, 211, 153, 0.14), stop:1 rgba(52, 211, 153, 0.04)); "
-            "color: #34D399; font-size: 11px; font-weight: 700; padding: 6px 14px; border-radius: 20px; "
-            "border: 1px solid rgba(52, 211, 153, 0.30); border-top: 1px solid rgba(52, 211, 153, 0.60);"
-        )
-        layout.addWidget(badge)
-
         return header
 
     def _toggle_theme(self):
@@ -440,54 +427,77 @@ class MainWindow(QMainWindow):
             self.setStyleSheet(MODERN_LIGHT_THEME)
             self.theme_btn.setText("🌙 Dark")
 
-    def _create_category_bar(self) -> QWidget:
-        bar = QFrame()
-        bar.setObjectName("CategoryBar")
-        bar_layout = QHBoxLayout(bar)
-        bar_layout.setContentsMargins(36, 12, 36, 12)
-        bar_layout.setSpacing(10)
+    def _create_sidebar(self) -> QWidget:
+        sidebar = QFrame()
+        sidebar.setObjectName("Sidebar")
+        sidebar.setFixedWidth(240)
+        s_layout = QVBoxLayout(sidebar)
+        s_layout.setContentsMargins(14, 20, 14, 20)
+        s_layout.setSpacing(6)
+
+        section_lbl = QLabel("CATEGORIES")
+        section_lbl.setObjectName("SidebarSectionTitle")
+        section_lbl.setStyleSheet("font-size: 11px; font-weight: 700; color: #71717A; letter-spacing: 1.2px; padding: 4px 10px; background: transparent;")
+        s_layout.addWidget(section_lbl)
 
         self.cat_group = QButtonGroup(self)
         self.cat_group.setExclusive(True)
 
         categories = [
-            ("All Tools", "all"),
-            ("Organize", "Organize"),
-            ("Convert", "Convert"),
-            ("Optimize", "Optimize"),
-            ("Edit", "Edit"),
-            ("Security", "Security"),
+            ("All Tools", "all", "🗂️"),
+            ("Organize", "Organize", "📑"),
+            ("Convert", "Convert", "🔄"),
+            ("Optimize", "Optimize", "⚡"),
+            ("Edit", "Edit", "✏️"),
+            ("Security", "Security", "🔒"),
         ]
 
-        for idx, (label, cat_id) in enumerate(categories):
+        for idx, (label, cat_id, icon) in enumerate(categories):
             count = len(TOOLS_REGISTRY) if cat_id == "all" else sum(1 for t in TOOLS_REGISTRY if t["category"] == cat_id)
-            btn = GlassButton(f"{label}  ({count})")
-            btn.setObjectName("CategoryChip")
-            btn.setProperty("class", "category-chip")
-            btn.setFixedHeight(36)
+            btn = GlassButton(f"{icon}   {label}  ({count})")
+            btn.setObjectName("SidebarItem")
+            btn.setProperty("class", "sidebar-item")
+            btn.setFixedHeight(40)
             btn.setCheckable(True)
             if idx == 0:
                 btn.setChecked(True)
-            btn.clicked.connect(lambda checked, c=cat_id: self._on_filter_category(c))
+            btn.clicked.connect(lambda checked, c=cat_id: self._on_sidebar_category_clicked(c))
             self.cat_group.addButton(btn)
-            bar_layout.addWidget(btn)
+            s_layout.addWidget(btn)
             self.category_buttons[cat_id] = btn
 
-        bar_layout.addStretch()
-        return bar
+        s_layout.addStretch()
+
+        info_card = QFrame()
+        info_card.setObjectName("SidebarFooterCard")
+        info_card.setStyleSheet("""
+            QFrame#SidebarFooterCard {
+                background: rgba(255, 255, 255, 0.03);
+                border: 1px solid rgba(255, 255, 255, 0.08);
+                border-top: 1px solid rgba(255, 255, 255, 0.16);
+                border-radius: 12px;
+                padding: 10px;
+            }
+        """)
+        ic_layout = QVBoxLayout(info_card)
+        ic_layout.setContentsMargins(10, 8, 10, 8)
+        ic_layout.setSpacing(2)
+        ic_title = QLabel("100% Offline & Private")
+        ic_title.setStyleSheet("font-size: 11px; font-weight: 700; color: #FFFFFF; background: transparent;")
+        ic_layout.addWidget(ic_title)
+        ic_sub = QLabel("Files never leave your device.")
+        ic_sub.setStyleSheet("font-size: 10px; color: #71717A; background: transparent;")
+        ic_layout.addWidget(ic_sub)
+        s_layout.addWidget(info_card)
+
+        return sidebar
+
+    def _on_sidebar_category_clicked(self, cat_id: str):
+        if self.stack.currentWidget() != self.dashboard_widget:
+            self._return_home()
+        self._on_filter_category(cat_id)
 
     def _create_dashboard(self) -> QWidget:
-        # Fixed Sticky Category Navigation Bar + Smooth Scrollable Tool Grid
-        dashboard = QWidget()
-        dash_layout = QVBoxLayout(dashboard)
-        dash_layout.setContentsMargins(0, 0, 0, 0)
-        dash_layout.setSpacing(0)
-
-        # Sticky Pinned Category Bar
-        cat_bar = self._create_category_bar()
-        dash_layout.addWidget(cat_bar)
-
-        # Scrollable Viewport with ergonomic wheel step
         self.dashboard_scroll = QScrollArea()
         self.dashboard_scroll.setWidgetResizable(True)
         self.dashboard_scroll.verticalScrollBar().setSingleStep(40)
@@ -495,13 +505,13 @@ class MainWindow(QMainWindow):
 
         container = QWidget()
         v_layout = QVBoxLayout(container)
-        v_layout.setContentsMargins(36, 24, 36, 36)
+        v_layout.setContentsMargins(36, 28, 36, 36)
         v_layout.setSpacing(20)
 
         banner = QVBoxLayout()
         banner.setSpacing(6)
 
-        tag_lbl = QLabel("100% PRIVATE • LOCAL PDF WORKSUITE")
+        tag_lbl = QLabel("LOCAL PDF WORKSUITE")
         tag_lbl.setStyleSheet("font-size: 11px; font-weight: 700; letter-spacing: 1.5px; color: #71717A; background: transparent;")
         banner.addWidget(tag_lbl)
 
@@ -583,8 +593,7 @@ class MainWindow(QMainWindow):
         v_layout.addStretch()
 
         self.dashboard_scroll.setWidget(container)
-        dash_layout.addWidget(self.dashboard_scroll, stretch=1)
-        return dashboard
+        return self.dashboard_scroll
 
     def _render_cards_grid(self, visible_ids: List[str]):
         while self.grid_layout.count():

@@ -1,6 +1,6 @@
-from PyQt6.QtWidgets import QFrame, QVBoxLayout, QHBoxLayout, QLabel, QGraphicsDropShadowEffect
+from PyQt6.QtWidgets import QFrame, QVBoxLayout, QHBoxLayout, QLabel
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtGui import QCursor, QColor
+from PyQt6.QtGui import QCursor
 
 
 class ToolCardWidget(QFrame):
@@ -13,13 +13,6 @@ class ToolCardWidget(QFrame):
         self.setProperty("class", "tool-card")
         self.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
         self.setMinimumSize(250, 142)
-
-        # Deep ambient glass drop shadow
-        self.shadow = QGraphicsDropShadowEffect(self)
-        self.shadow.setBlurRadius(24)
-        self.shadow.setOffset(0, 6)
-        self.shadow.setColor(QColor(0, 0, 0, 180))
-        self.setGraphicsEffect(self.shadow)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(18, 16, 18, 16)
@@ -62,18 +55,6 @@ class ToolCardWidget(QFrame):
         layout.addWidget(desc_label)
 
         layout.addStretch()
-
-    def enterEvent(self, event):
-        self.shadow.setBlurRadius(36)
-        self.shadow.setOffset(0, 10)
-        self.shadow.setColor(QColor(0, 0, 0, 240))
-        super().enterEvent(event)
-
-    def leaveEvent(self, event):
-        self.shadow.setBlurRadius(24)
-        self.shadow.setOffset(0, 6)
-        self.shadow.setColor(QColor(0, 0, 0, 180))
-        super().leaveEvent(event)
 
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:

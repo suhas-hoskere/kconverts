@@ -174,6 +174,18 @@ def apply_page_annotations(
 
             page = doc[idx]
             annots = annotations_by_page.get(idx, [])
+            
+            # First pass: apply all redactions and text replacements so underlying content is physically purged
+            redactions = [a for a in annots if a.get("type") == "redaction"]
+            for item in redactions:
+                rect = pymupdf.Rect(item["x0"], item["y0"], item["x1"], item["y1"])
+                color = item.get("color", (0.0, 0.0, 0.0))
+                # True forensic redaction: physically purge underlying text & image content from PDF
+                page.add_redact_annot(rect, fill=color)
+            if redactions:
+                page.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_PIXELS)
+
+            # Second pass: apply new text, images, highlights, and lines on pristine cleaned page
             for item in annots:
                 kind = item.get("type", "text")
                 if kind == "text":
@@ -188,13 +200,6 @@ def apply_page_annotations(
                     img_bytes = item.get("image_bytes")
                     if img_bytes:
                         page.insert_image(rect, stream=img_bytes)
-
-                elif kind == "redaction":
-                    rect = pymupdf.Rect(item["x0"], item["y0"], item["x1"], item["y1"])
-                    color = item.get("color", (0.0, 0.0, 0.0))
-                    # True forensic redaction: physically purge underlying text & image content from PDF
-                    page.add_redact_annot(rect, fill=color)
-                    page.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_PIXELS)
 
                 elif kind == "highlight":
                     rect = pymupdf.Rect(item["x0"], item["y0"], item["x1"], item["y1"])
@@ -409,3 +414,52 @@ def compare_pdfs(
         doc2.close()
 
     return output_report_path
+
+
+def find_and_replace_text(
+    pdf_path: str,
+    output_path: str,
+    find_text: str,
+    replace_text: str,
+    case_sensitive: bool = False,
+    progress_callback: Optional[Callable[[int, int, str], None]] = None
+) -> int:
+    """
+    Find occurrences of existing text in the PDF and replace them cleanly.
+    The original text is physically purged using PDF redaction, and replacement
+    text is inserted without any ghosting, overlaying, or double-layering.
+    """
+    if not os.path.exists(pdf_path):
+        raise FileNotFoundError(f"PDF not found: {pdf_path}")
+
+    doc = pymupdf.open(pdf_path)
+    total_pages = len(doc)
+    total_replacements = 0
+
+    try:
+        flags = 0 if case_sensitive else pymupdf.TEXT_DEHYPHENATE
+        for idx in range(total_pages):
+            if progress_callback:
+                progress_callback(idx + 1, total_pages, f"Processing page {idx + 1}...")
+
+            page = doc[idx]
+            quads = page.search_for(find_text)
+            if quads:
+                for rect in quads:
+                    total_replacements += 1
+                    page.add_redact_annot(
+                        rect,
+                        text=replace_text,
+                        fontname="helv",
+                        fontsize=max(9.0, rect.height * 0.8),
+                        fill=(1.0, 1.0, 1.0),
+                        text_color=(0.0, 0.0, 0.0)
+                    )
+                page.apply_redactions(images=0)
+
+        os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+        doc.save(output_path, deflate=True)
+    finally:
+        doc.close()
+
+    return total_replacements
