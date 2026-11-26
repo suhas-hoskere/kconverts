@@ -1,88 +1,101 @@
 # FileHub PDF Studio — Design System (DESIGN.md)
 
-> **Design Philosophy:** Premium Desktop Productivity Suite.  
-> **Visual Identity:** Precision, privacy-first offline engineering, restrained elegance, zero visual clutter.  
-> **Inspired by:** Google Stitch, Linear, Raycast, and Apple macOS native ergonomics.
+> **Design Philosophy:** Pure Pitch Black & Authentic Liquid Glass Desktop Suite.  
+> **Visual Identity:** Apple visionOS / macOS Sequoia / Linear style. Frosted glass diffusion, specular top meniscus highlights, pure `#000000` pitch black canvas, zero purple, zero navy, zero blue tints.  
+> **Interaction Principle:** 100% offline desktop speed, keyboard-first ergonomics (`Ctrl+K`, `Esc`), in-studio non-blocking action feedback, zero dotted focus rect artifacts.
 
 ---
 
 ## 1. Atmosphere & Visual Tone
-- **Density:** 6/10 (Daily App Balanced — spacious, comfortable cards with ample breathing room).
-- **Variance:** 6/10 (Asymmetric hierarchy, clear visual focus on workflow and document drop zones).
-- **Motion:** 5/10 (Snappy, tactile 150ms transitions, subtle scale and depth feedback, no jarring animations).
-- **Anti-Slop Directives:** 
-  - Zero generic AI purple glows, neon gradients, or violet tints.
-  - Zero cartoonish emojis in primary UI elements — replaced by clean, crisp geometric glyphs & SVG vectors.
-  - No pure `#000000` pitch black; use calibrated Slate-950 and Zinc-900.
-  - Zero dotted focus rectangles on clicked buttons.
-  - Zero white-box contrast bugs on list items or dropdowns.
+- **Canvas:** 100% Pure Pitch Black (`#000000`). No slate-blue, no navy-900, no purple hue.
+- **Surface Materials:** Optical Liquid Glass using multi-layer alpha gradients over pure black:
+  - Base Card Glass: `rgba(255, 255, 255, 0.08)` to `rgba(255, 255, 255, 0.01)`
+  - Hover Elevation: `rgba(255, 255, 255, 0.15)` to `rgba(255, 255, 255, 0.02)`
+  - Pressed State: `rgba(255, 255, 255, 0.05)` with inward physical compression
+- **Meniscus Specular Bevel:** In physical optics, overhead light reflects off the top edge of rounded glass. Every card, button, and panel enforces:
+  - Top edge: `border-top: 1px solid rgba(255, 255, 255, 0.35 - 0.60)`
+  - Outer border: `1px solid rgba(255, 255, 255, 0.10 - 0.16)`
+- **Ambient Depth:** Deep Gaussian drop shadows (`blur: 24px`, offset: `(0, 6)`, color: `rgba(0, 0, 0, 0.70)`).
+- **Anti-Slop Directives:**
+  - Zero purple glows, violet gradients, or navy blues.
+  - Zero dotted focus rectangles on clicked buttons (enforced via `GlassButton` and `LiquidGlassProxyStyle`).
+  - Zero modal `QMessageBox` popups interrupting productivity flows — replaced with in-studio Liquid Glass result cards.
 
 ---
 
-## 2. Color Palette & Calibration
+## 2. Color Palette & Token System
 
 ### Dark Theme (Default)
-- **Canvas Base:** `#0A0E17` (Deep Obsidian Slate)
-- **Surface Layer 1 (Header):** `#0F172A` (Slate 900)
-- **Surface Layer 2 (Cards & Panels):** `#162032` (Slate 850)
-- **Surface Layer 3 (Hover & Active Surfaces):** `#1E293B` (Slate 800)
-- **Subtle Borders:** `#1E293B` and `#334155` (1px clean micro-borders)
-- **Primary Accent:** `#0284C7` / `#38BDF8` (Crisp Sky Blue — high clarity, zero purple tint)
-- **Success / Status Badge:** `#059669` / `#34D399` (Emerald 500)
-- **Text Primary (Headings & Values):** `#F8FAFC` (Slate 50)
-- **Text Secondary (Subtitles & Descriptions):** `#94A3B8` (Slate 400)
-- **Text Muted (Hints & Placeholders):** `#64748B` (Slate 500)
+| Token Name | Value | Purpose |
+| :--- | :--- | :--- |
+| `Canvas.Base` | `#000000` | Pure pitch black root window |
+| `Header.Glass` | `rgba(20, 20, 22, 0.92)` to `rgba(8, 8, 10, 0.98)` | Frosted sticky header bar |
+| `Card.Glass.Base` | `rgba(255, 255, 255, 0.08)` to `0.01` | Liquid glass tool cards |
+| `Card.Glass.Hover` | `rgba(255, 255, 255, 0.15)` to `0.02` | Illuminated hovered card |
+| `Meniscus.Highlight`| `rgba(255, 255, 255, 0.38 - 0.60)` | Top specular rim highlight |
+| `Border.Subtle` | `rgba(255, 255, 255, 0.10 - 0.14)` | Perimeter glass boundary |
+| `Button.Primary` | `#FFFFFF` to `#E4E4E7` (text: `#000000`) | Liquid Mercury primary action |
+| `Button.Secondary` | `rgba(255, 255, 255, 0.07)` to `0.02` | Frosted secondary glass button |
+| `Status.Emerald` | `#34D399` (`rgba(52, 211, 153, 0.14)`) | Offline ready / Success banner |
+| `Status.Crimson` | `#F87171` (`rgba(239, 68, 68, 0.14)`) | Error banner / Danger action |
+| `Text.Primary` | `#FFFFFF` | Headings, titles, active labels |
+| `Text.Secondary` | `#E4E4E7` / `#D4D4D8` | High-readability body copy |
+| `Text.Muted` | `#A1A1AA` | Subtitles, helper hints |
+| `Text.Faint` | `#71717A` | Metadata badges, tags, shortcuts |
 
 ### Light Theme
-- **Canvas Base:** `#F8FAFC` (Slate 50)
-- **Surface Layer 1 (Header):** `#FFFFFF` (Pure Crisp White)
-- **Surface Layer 2 (Cards & Panels):** `#FFFFFF` (Elevated White)
-- **Surface Layer 3 (Hover & Active Surfaces):** `#F1F5F9` (Slate 100)
-- **Subtle Borders:** `#E2E8F0` / `#CBD5E1` (1px clean micro-borders)
-- **Primary Accent:** `#0284C7` (Sky 600)
-- **Text Primary:** `#0F172A` (Slate 900)
-- **Text Secondary:** `#64748B` (Slate 500)
-- **Text Muted:** `#94A3B8` (Slate 400)
+| Token Name | Value | Purpose |
+| :--- | :--- | :--- |
+| `Canvas.Base` | `#FAFAFA` | Clean neutral light canvas |
+| `Card.Surface` | `#FFFFFF` with `rgba(0, 0, 0, 0.08)` border | Elevated crisp white tiles |
+| `Button.Primary` | `#09090B` (text: `#FFFFFF`) | High-contrast obsidian action |
+| `Text.Primary` | `#09090B` | Pitch headings |
+| `Text.Secondary` | `#52525B` | Subtitles & card descriptions |
 
 ---
 
 ## 3. Typography Architecture
-- **Font Stack:** `'Segoe UI', 'SF Pro Text', -apple-system, BlinkMacSystemFont, Roboto, sans-serif`
-- **Monospace Stack (Counts, sizes, coordinates):** `'Cascadia Code', 'JetBrains Mono', 'Consolas', monospace`
-- **Hierarchy:**
-  - **Hero Title:** 24px, Font Weight 800, Letter Spacing -0.5px
-  - **Section Headings / Tool Titles:** 17px, Font Weight 700, Letter Spacing -0.3px
-  - **Card Headers:** 14px, Font Weight 700
-  - **Body / Subtitles:** 13px, Font Weight 400
-  - **Micro-labels / Status Chips:** 11px, Font Weight 700, Letter Spacing 0.5px, Uppercase
+- **Font Stack:** `'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif`
+- **Monospace Stack:** `'Cascadia Code', 'JetBrains Mono', 'Consolas', monospace`
+- **Scale:**
+  - **Hero Title:** 24px, Font Weight 800
+  - **Page / Studio Title:** 20px, Font Weight 800
+  - **Section Headings:** 14px, Font Weight 700
+  - **Card Title:** 15px, Font Weight 700
+  - **Body / Descriptions:** 12px, Regular, Line-height 1.4
+  - **Micro Badges / Chips:** 10px-11px, Bold, Uppercase, Letter-spacing 0.5px-1.5px
 
 ---
 
-## 4. Component Behaviors & Styling
+## 4. Components & Interactive Patterns
 
-### Full-Width Layout & Horizontal Filter Chips
-- **No Sidebar:** The app uses the full window canvas for tools and operations.
-- **Top Filter Pills:** Horizontal pill chips (`All Tools (32)`, `Organize (8)`, `Convert (10)`, `Optimize (6)`, `Edit (6)`, `Security (2)`).
-- Pill styling: `border-radius: 18px`, smooth hover states, zero left border arcs.
+### 1. Sticky Navigation & Ergonomic Search
+- **Pinned Category Bar:** Remains fixed under the header when scrolling through the 32 tools.
+- **Scroll Step:** Single wheel step tuned to 40px with 240px page step for effortless browsing.
+- **Keyboard Shortcuts:**
+  - `Ctrl+K` or `Ctrl+F`: Instantly focuses search input and highlights text.
+  - `Escape`: Returns from any tool view back to the dashboard, or clears active search.
 
-### Tool Cards (Grid)
-- 4-column responsive grid layout.
-- 12px border radius with 1px border.
-- Hover lift and border illumination to Sky-600.
-- Category pills: small 10px uppercase badge with muted accent colors.
+### 2. Liquid Glass Tool Cards
+- 4-column responsive grid with 16px gap.
+- 44x44 frosted glass icon tile with specular top meniscus bevel.
+- Uppercase category pill badge (`ORGANIZATION`, `CONVERT`, `OPTIMIZE`, `EDIT`, `SECURITY`).
+- Smooth hover elevation with illuminated specular border.
 
-### Drop Zone
-- Border: 2px dashed `#334155` (illuminates to `#0284C7` on hover, `#38BDF8` on drag-over).
-- Border radius: 14px.
-- Minimum height: 150px, ensuring all text labels render clearly without clipping.
+### 3. Smart Document DropZone
+- **Empty State:** Subtle dashed border (`2px dashed rgba(255, 255, 255, 0.18)`).
+- **Loaded State:** Automatically inspects the document via PyMuPDF and transitions into a solid liquid glass card:
+  - Displays file name, format, formatted size, and detected page count (e.g. `📄 report.pdf  •  12 Pages  •  2.4 MB  •  Ready to process`).
+  - Swaps CTA to tactile `[ Change File ]` button.
 
-### Lists & File Queues (FileListWidget)
-- Background: `#0F172A` with `#1E293B` border and rounded items.
-- Item hover: `#1E293B` with `#0284C7` border.
-- Item selected: `#0284C7` active blue fill with white text.
-- Fully resolved contrast in dark and light modes.
+### 4. In-Studio Non-Blocking Result Banners
+- Replaces disruptive modal popups with an in-studio liquid glass banner.
+- **Success Banner:** Emerald glass container with specular rim, displaying file location and instant actions:
+  - `[ 📄 Open File ]`: Launches document in OS default viewer.
+  - `[ 📁 Show in Folder ]`: Reveals document in Windows Explorer.
+  - `[ ✕ ]`: Dismisses banner.
+- **Error Banner:** Crimson glass container displaying exact diagnostic message with instant dismiss.
 
-### Action Buttons
-- **Primary CTA:** Sky-600 base (`#0284C7`), 42px height, 8px border radius, bold typography, tactile `:pressed` inset depression.
-- **Secondary / Ghost:** 1px border, slate surface, smooth hover background fill.
-- **Focus Hygiene:** `setFocusPolicy(Qt.FocusPolicy.NoFocus)` and `outline: none;` across all interactive buttons.
+### 5. Focus Hygiene
+- All interactive buttons inherit from `GlassButton` (`setFocusPolicy(Qt.FocusPolicy.NoFocus)` and `paintEvent` stripping `State_HasFocus`).
+- Global `LiquidGlassProxyStyle` installed on `QApplication` to ensure no Windows default dotted focus boxes can appear.

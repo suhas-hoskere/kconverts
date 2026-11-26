@@ -6,7 +6,7 @@ from PyQt6.QtWidgets import (
     QFrame, QButtonGroup, QGraphicsOpacityEffect, QApplication
 )
 from PyQt6.QtCore import Qt, QPropertyAnimation, QEasingCurve
-from PyQt6.QtGui import QCursor
+from PyQt6.QtGui import QCursor, QShortcut, QKeySequence
 
 from src.ui.theme import MODERN_DARK_THEME, MODERN_LIGHT_THEME, LiquidGlassProxyStyle
 from src.ui.components.glass_button import GlassButton
@@ -355,6 +355,24 @@ class MainWindow(QMainWindow):
 
         root_layout.addWidget(self.stack, stretch=1)
 
+        # Global Ergonomic Shortcuts (Ctrl+K, Ctrl+F for Search, Esc to return/clear)
+        QShortcut(QKeySequence("Ctrl+K"), self, activated=self._focus_search)
+        QShortcut(QKeySequence("Ctrl+F"), self, activated=self._focus_search)
+        QShortcut(QKeySequence("Escape"), self, activated=self._handle_escape)
+
+    def _focus_search(self):
+        if self.stack.currentWidget() != self.dashboard_widget:
+            self._return_home()
+        self.search_box.setFocus()
+        self.search_box.selectAll()
+
+    def _handle_escape(self):
+        if self.stack.currentWidget() != self.dashboard_widget:
+            self._return_home()
+        elif self.search_box.text() or self.search_box.hasFocus():
+            self.search_box.clear()
+            self.search_box.clearFocus()
+
     def _create_header(self) -> QWidget:
         header = QFrame()
         header.setFixedHeight(64)
@@ -386,7 +404,7 @@ class MainWindow(QMainWindow):
         self.search_box = QLineEdit()
         self.search_box.setObjectName("SearchBox")
         self.search_box.setClearButtonEnabled(True)
-        self.search_box.setPlaceholderText("🔍  Search any tool (e.g. merge, word, pptx, sign, compress)...")
+        self.search_box.setPlaceholderText("🔍  Search all 32 tools... (Ctrl+K)")
         self.search_box.setFixedWidth(380)
         self.search_box.textChanged.connect(self._on_search_text_changed)
         layout.addWidget(self.search_box)
@@ -405,8 +423,9 @@ class MainWindow(QMainWindow):
 
         badge = QLabel("●  OFFLINE READY")
         badge.setStyleSheet(
-            "background-color: rgba(255, 255, 255, 0.05); color: #34D399; font-size: 11px; "
-            "font-weight: 700; padding: 6px 14px; border-radius: 20px; border: 1px solid rgba(52, 211, 153, 0.35);"
+            "background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 rgba(52, 211, 153, 0.14), stop:1 rgba(52, 211, 153, 0.04)); "
+            "color: #34D399; font-size: 11px; font-weight: 700; padding: 6px 14px; border-radius: 20px; "
+            "border: 1px solid rgba(52, 211, 153, 0.30); border-top: 1px solid rgba(52, 211, 153, 0.60);"
         )
         layout.addWidget(badge)
 
@@ -480,7 +499,12 @@ class MainWindow(QMainWindow):
         v_layout.setSpacing(20)
 
         banner = QVBoxLayout()
-        banner.setSpacing(4)
+        banner.setSpacing(6)
+
+        tag_lbl = QLabel("100% PRIVATE • LOCAL PDF WORKSUITE")
+        tag_lbl.setStyleSheet("font-size: 11px; font-weight: 700; letter-spacing: 1.5px; color: #71717A; background: transparent;")
+        banner.addWidget(tag_lbl)
+
         h1 = QLabel("Every tool you need to work with PDFs in one place")
         h1.setProperty("class", "hero-title")
         banner.addWidget(h1)

@@ -62,15 +62,31 @@ class DropZoneWidget(QFrame):
         if not file_path or not os.path.exists(file_path):
             return
         filename = os.path.basename(file_path)
-        size_mb = os.path.getsize(file_path) / (1024 * 1024)
-        size_str = f"{size_mb:.2f} MB" if size_mb >= 1.0 else f"{size_mb*1024:.0f} KB"
+        size_bytes = os.path.getsize(file_path)
+        size_mb = size_bytes / (1024 * 1024)
+        size_str = f"{size_mb:.2f} MB" if size_mb >= 1.0 else f"{size_bytes / 1024:.1f} KB"
+
+        pages_str = ""
+        ext = os.path.splitext(file_path)[1].lower()
+        if ext == ".pdf":
+            try:
+                import pymupdf
+                doc = pymupdf.open(file_path)
+                count = len(doc)
+                doc.close()
+                pages_str = f"  •  {count} {'Page' if count == 1 else 'Pages'}"
+            except Exception:
+                pass
         
         self.icon_label.setText("📄")
-        self.title_label.setText(f"Loaded: {filename}")
-        self.title_label.setStyleSheet("font-size: 14px; font-weight: 700; color: #FFFFFF; background: transparent;")
-        self.sub_label.setText(f"{size_str}  •  Ready to process  •  Click below to change file")
+        self.title_label.setText(f"{filename}")
+        self.title_label.setStyleSheet("font-size: 15px; font-weight: 700; color: #FFFFFF; background: transparent;")
+        self.sub_label.setText(f"{size_str}{pages_str}  •  Ready to process")
         self.sub_label.setStyleSheet("font-size: 12px; color: #34D399; font-weight: 600; background: transparent;")
         self.browse_btn.setText("Change File")
+        self.setProperty("loaded", "true")
+        self.style().unpolish(self)
+        self.style().polish(self)
 
     def reset(self):
         self.icon_label.setText("📁")
@@ -79,6 +95,9 @@ class DropZoneWidget(QFrame):
         self.sub_label.setText(self.initial_subtitle)
         self.sub_label.setStyleSheet("font-size: 12px; color: #A1A1AA; background: transparent;")
         self.browse_btn.setText("Browse Files")
+        self.setProperty("loaded", "false")
+        self.style().unpolish(self)
+        self.style().polish(self)
 
     def dragEnterEvent(self, event: QDragEnterEvent):
         if event.mimeData().hasUrls():

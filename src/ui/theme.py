@@ -337,6 +337,17 @@ QFrame[class~="drop-zone"][dragOver="true"] {
     background: rgba(255, 255, 255, 0.14);
     border: 2px solid #FFFFFF;
 }
+QFrame#DropZone[loaded="true"],
+QFrame[class~="drop-zone"][loaded="true"] {
+    background: qlineargradient(
+        x1:0, y1:0, x2:0, y2:1,
+        stop:0 rgba(255, 255, 255, 0.08),
+        stop:1 rgba(255, 255, 255, 0.03)
+    );
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-top: 1px solid rgba(255, 255, 255, 0.50);
+    border-radius: 16px;
+}
 
 /* ==========================================================================
    PAGE CARDS (Page Organizer)
@@ -966,6 +977,13 @@ QFrame#DropZone[dragOver="true"],
 QFrame[class~="drop-zone"][dragOver="true"] {
     background-color: #F4F4F5;
     border: 2px solid #09090B;
+}
+QFrame#DropZone[loaded="true"],
+QFrame[class~="drop-zone"][loaded="true"] {
+    background-color: #FFFFFF;
+    border: 1px solid rgba(0, 0, 0, 0.16);
+    border-top: 1px solid rgba(0, 0, 0, 0.30);
+    border-radius: 16px;
 }
 
 QLabel[class~="tool-title"], QLabel[class="tool-title"], QLabel.tool-title {
