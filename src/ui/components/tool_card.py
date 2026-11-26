@@ -56,6 +56,20 @@ class ToolCardWidget(QFrame):
 
         layout.addStretch()
 
+        # Bottom row: Offline indicator + arrow cue
+        bottom_row = QHBoxLayout()
+        bottom_row.setContentsMargins(0, 4, 0, 0)
+        cue_lbl = QLabel("Offline • Local")
+        cue_lbl.setObjectName("ToolCue")
+        cue_lbl.setStyleSheet("font-size: 11px; color: #71717A; font-weight: 600; background: transparent;")
+        bottom_row.addWidget(cue_lbl)
+        bottom_row.addStretch()
+        arrow_lbl = QLabel("→")
+        arrow_lbl.setObjectName("ToolArrow")
+        arrow_lbl.setStyleSheet("font-size: 13px; color: #71717A; font-weight: 700; background: transparent;")
+        bottom_row.addWidget(arrow_lbl)
+        layout.addLayout(bottom_row)
+
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
             self.clicked.emit(self.tool_id)

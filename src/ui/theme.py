@@ -162,21 +162,21 @@ QPushButton[class~="sidebar-item"]:hover {
 QPushButton#SidebarItem:checked,
 QPushButton[class~="sidebar-item"]:checked {
     background: qlineargradient(
-        x1:0, y1:0, x2:0, y2:1,
-        stop:0 #FFFFFF,
-        stop:1 #E4E4E7
+        x1:0, y1:0, x2:1, y2:0,
+        stop:0 rgba(255, 255, 255, 0.16),
+        stop:1 rgba(255, 255, 255, 0.05)
     );
-    color: #000000;
-    font-weight: 800;
-    border: 1px solid #FFFFFF;
+    color: #FFFFFF;
+    font-weight: 700;
+    border: 1px solid rgba(255, 255, 255, 0.20);
+    border-top: 1px solid rgba(255, 255, 255, 0.45);
+    border-left: 3px solid #FFFFFF;
 }
 
 QPushButton#SidebarItem:checked:hover,
 QPushButton[class~="sidebar-item"]:checked:hover {
-    background: #FFFFFF;
-    color: #000000;
-    font-weight: 800;
-    border: 1px solid #FFFFFF;
+    background: rgba(255, 255, 255, 0.20);
+    color: #FFFFFF;
 }
 
 /* ==========================================================================
@@ -298,6 +298,14 @@ QFrame.tool-card:hover {
     border: 1px solid rgba(255, 255, 255, 0.28);
     border-top: 1px solid rgba(255, 255, 255, 0.60);
     border-left: 1px solid rgba(255, 255, 255, 0.40);
+}
+
+QFrame#ToolCard:hover QLabel#ToolArrow {
+    color: #FFFFFF;
+}
+
+QFrame#ToolCard:hover QLabel#ToolCue {
+    color: #A1A1AA;
 }
 
 QFrame#ToolCard:pressed,

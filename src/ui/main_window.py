@@ -375,36 +375,73 @@ class MainWindow(QMainWindow):
         header.setFixedHeight(64)
         header.setObjectName("Header")
         layout = QHBoxLayout(header)
-        layout.setContentsMargins(28, 0, 28, 0)
+        layout.setContentsMargins(24, 0, 24, 0)
 
         brand_layout = QHBoxLayout()
-        brand_layout.setSpacing(10)
+        brand_layout.setSpacing(12)
+
+        logo_tile = QFrame()
+        logo_tile.setFixedSize(38, 38)
+        logo_tile.setStyleSheet("""
+            background: qlineargradient(
+                x1:0, y1:0, x2:0, y2:1,
+                stop:0 rgba(255, 255, 255, 0.14),
+                stop:1 rgba(255, 255, 255, 0.03)
+            );
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-top: 1px solid rgba(255, 255, 255, 0.45);
+            border-radius: 10px;
+        """)
+        lt_layout = QVBoxLayout(logo_tile)
+        lt_layout.setContentsMargins(0, 0, 0, 0)
+        lt_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
         logo_lbl = QLabel("📑")
-        logo_lbl.setStyleSheet("font-size: 26px; background: transparent;")
-        brand_layout.addWidget(logo_lbl)
+        logo_lbl.setStyleSheet("font-size: 20px; background: transparent;")
+        lt_layout.addWidget(logo_lbl)
+        brand_layout.addWidget(logo_tile)
 
         title_vbox = QVBoxLayout()
-        title_vbox.setSpacing(2)
+        title_vbox.setSpacing(1)
         title_vbox.setAlignment(Qt.AlignmentFlag.AlignVCenter)
         title_lbl = QLabel("FileHub PDF Studio")
-        title_lbl.setProperty("class", "page-title")
+        title_lbl.setStyleSheet("font-size: 16px; font-weight: 800; color: #FFFFFF; background: transparent; letter-spacing: -0.3px;")
         title_vbox.addWidget(title_lbl)
 
-        sub_lbl = QLabel("100% Offline • Free Forever • Zero Cloud Uploads")
-        sub_lbl.setStyleSheet("font-size: 11px; color: #A1A1AA; background: transparent;")
+        sub_lbl = QLabel("100% Offline • Zero Cloud Uploads • Private")
+        sub_lbl.setStyleSheet("font-size: 11px; color: #71717A; background: transparent; font-weight: 500;")
         title_vbox.addWidget(sub_lbl)
         brand_layout.addLayout(title_vbox)
         layout.addLayout(brand_layout)
 
         layout.addStretch()
 
+        search_container = QFrame()
+        search_container.setStyleSheet("background: transparent;")
+        sc_layout = QHBoxLayout(search_container)
+        sc_layout.setContentsMargins(0, 0, 0, 0)
+        sc_layout.setSpacing(8)
+
         self.search_box = QLineEdit()
         self.search_box.setObjectName("SearchBox")
         self.search_box.setClearButtonEnabled(True)
-        self.search_box.setPlaceholderText("🔍  Search all 32 tools... (Ctrl+K)")
-        self.search_box.setFixedWidth(380)
+        self.search_box.setPlaceholderText("Search all 32 tools...")
+        self.search_box.setFixedWidth(320)
         self.search_box.textChanged.connect(self._on_search_text_changed)
-        layout.addWidget(self.search_box)
+        sc_layout.addWidget(self.search_box)
+
+        kbd_chip = QLabel("Ctrl K")
+        kbd_chip.setStyleSheet("""
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-top: 1px solid rgba(255, 255, 255, 0.32);
+            color: #A1A1AA;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 6px;
+        """)
+        sc_layout.addWidget(kbd_chip)
+        layout.addWidget(search_container)
 
         layout.addSpacing(16)
 
@@ -412,6 +449,7 @@ class MainWindow(QMainWindow):
         self.theme_btn = GlassButton("☀️ Light")
         self.theme_btn.setObjectName("SecondaryBtn")
         self.theme_btn.setProperty("class", "secondary-btn")
+        self.theme_btn.setFixedHeight(34)
         self.theme_btn.setFixedWidth(90)
         self.theme_btn.clicked.connect(self._toggle_theme)
         layout.addWidget(self.theme_btn)
@@ -454,7 +492,7 @@ class MainWindow(QMainWindow):
 
         for idx, (label, cat_id, icon) in enumerate(categories):
             count = len(TOOLS_REGISTRY) if cat_id == "all" else sum(1 for t in TOOLS_REGISTRY if t["category"] == cat_id)
-            btn = GlassButton(f"{icon}   {label}  ({count})")
+            btn = GlassButton(f"{icon}   {label:<12}   {count:>2}")
             btn.setObjectName("SidebarItem")
             btn.setProperty("class", "sidebar-item")
             btn.setFixedHeight(40)
@@ -522,6 +560,48 @@ class MainWindow(QMainWindow):
         sub = QLabel("Select a tool below to process, convert, or edit your documents completely offline.")
         sub.setProperty("class", "text-muted")
         banner.addWidget(sub)
+
+        # Quick Access popular actions
+        quick_layout = QHBoxLayout()
+        quick_layout.setSpacing(8)
+        quick_lbl = QLabel("✨ Popular:")
+        quick_lbl.setStyleSheet("font-size: 12px; font-weight: 600; color: #71717A; background: transparent;")
+        quick_layout.addWidget(quick_lbl)
+
+        quick_tools = [
+            ("Merge PDF", "merge"),
+            ("Compress PDF", "compress"),
+            ("PDF to Word", "pdf_to_word"),
+            ("Edit PDF", "edit_pdf"),
+            ("Protect PDF", "protect"),
+        ]
+        for label, tool_id in quick_tools:
+            qbtn = GlassButton(label)
+            qbtn.setProperty("class", "quick-pill")
+            qbtn.setFixedHeight(28)
+            qbtn.setStyleSheet("""
+                QPushButton {
+                    background: rgba(255, 255, 255, 0.05);
+                    border: 1px solid rgba(255, 255, 255, 0.12);
+                    border-top: 1px solid rgba(255, 255, 255, 0.28);
+                    border-radius: 14px;
+                    padding: 0px 14px;
+                    font-size: 11px;
+                    font-weight: 600;
+                    color: #D4D4D8;
+                }
+                QPushButton:hover {
+                    background: rgba(255, 255, 255, 0.14);
+                    border-color: rgba(255, 255, 255, 0.32);
+                    color: #FFFFFF;
+                }
+            """)
+            qbtn.clicked.connect(lambda checked, tid=tool_id: self._open_tool(tid))
+            quick_layout.addWidget(qbtn)
+
+        quick_layout.addStretch()
+        banner.addSpacing(4)
+        banner.addLayout(quick_layout)
         v_layout.addLayout(banner)
 
         self.grid_container = QWidget()
