@@ -507,7 +507,7 @@ export default function App() {
                       setShowSettings(false);
                       setShowHistory(false);
                     }}
-                    className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                    className={`w-full h-10 flex items-center justify-between px-3.5 rounded-xl text-xs font-semibold whitespace-nowrap overflow-hidden transition-colors cursor-pointer ${
                       active
                         ? darkMode
                           ? `${accent.soft} border`
@@ -535,7 +535,7 @@ export default function App() {
                   setSelectedTool(null);
                   setError(null);
                 }}
-                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                className={`w-full h-10 flex items-center justify-between px-3.5 rounded-xl text-xs font-semibold whitespace-nowrap overflow-hidden transition-colors cursor-pointer ${
                   showHistory
                     ? darkMode ? `${accent.soft} border` : `${accent.softLight} border`
                     : darkMode
