@@ -122,8 +122,8 @@ export default function App() {
   const [activeTabId, setActiveTabId] = useState(null);
   const [showReviewBanner, setShowReviewBanner] = useState(() => {
     try {
-      const dismissed = localStorage.getItem("kconverts_review_dismissed");
-      if (dismissed) return false;
+      const reviewed = localStorage.getItem("kconverts_reviewed");
+      if (reviewed) return false;
       let firstRun = localStorage.getItem("kconverts_first_run");
       if (!firstRun) {
         firstRun = String(Date.now());
@@ -131,7 +131,11 @@ export default function App() {
         return false;
       }
       const daysUsed = (Date.now() - Number(firstRun)) / (1000 * 60 * 60 * 24);
-      return daysUsed >= 5;
+      const dismissed5 = localStorage.getItem("kconverts_review_dismissed_5");
+      const dismissed30 = localStorage.getItem("kconverts_review_dismissed_30");
+      if (daysUsed >= 30 && !dismissed30) return true;
+      if (daysUsed >= 5 && !dismissed5) return true;
+      return false;
     } catch {
       return false;
     }
@@ -1006,7 +1010,7 @@ export default function App() {
                     <a
                       href="ms-windows-store://review/?ProductId=kconverts"
                       onClick={() => {
-                        localStorage.setItem("kconverts_review_dismissed", "1");
+                        localStorage.setItem("kconverts_reviewed", "1");
                         setShowReviewBanner(false);
                       }}
                       className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${accent.bg}`}
@@ -1015,7 +1019,10 @@ export default function App() {
                     </a>
                     <button
                       onClick={() => {
-                        localStorage.setItem("kconverts_review_dismissed", "1");
+                        const firstRun = Number(localStorage.getItem("kconverts_first_run") || Date.now());
+                        const daysUsed = (Date.now() - firstRun) / (1000 * 60 * 60 * 24);
+                        if (daysUsed >= 30) localStorage.setItem("kconverts_review_dismissed_30", "1");
+                        else localStorage.setItem("kconverts_review_dismissed_5", "1");
                         setShowReviewBanner(false);
                       }}
                       className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-current/20 cursor-pointer"
