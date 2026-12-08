@@ -491,7 +491,7 @@ export default function App() {
                 className="p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 cursor-pointer"
                 title={sidebarCollapsed ? "Pin Sidebar Open" : "Collapse Sidebar"}
               >
-                {sidebarCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
+                {isCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
               </button>
             </div>
             <nav className="space-y-1">
