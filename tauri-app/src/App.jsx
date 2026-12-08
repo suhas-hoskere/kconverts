@@ -114,6 +114,8 @@ export default function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [kconvertsMenuOpen, setKconvertsMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarHovered, setSidebarHovered] = useState(false);
+  const isCollapsed = sidebarCollapsed && !sidebarHovered;
   const [hubTab, setHubTab] = useState("settings"); // "settings" | "local_data" | "about" | "privacy" | "developer"
   const [showHistory, setShowHistory] = useState(false);
   const [openTabs, setOpenTabs] = useState([]); // [{ id, path, name, kind, pageIndex, totalPages, data, loading }]
@@ -452,14 +454,21 @@ export default function App() {
       {/* Body */}
       <div className="flex flex-1 overflow-hidden">
         {/* Left Glass Sidebar */}
-        <aside className={`${sidebarCollapsed ? "w-16 px-2" : "w-60 p-4"} border-r flex flex-col justify-between backdrop-blur-xl transition-all duration-150 ${sidebarClass}`}>
+        <aside
+          onMouseEnter={() => sidebarCollapsed && setSidebarHovered(true)}
+          onMouseLeave={() => setSidebarHovered(false)}
+          className={`${isCollapsed ? "w-16 px-2 py-4" : "w-60 p-4"} border-r flex flex-col justify-between backdrop-blur-xl transition-all duration-150 overflow-hidden ${sidebarClass}`}
+        >
           <div>
-            <div className="flex items-center justify-between px-2 mb-2">
-              {!sidebarCollapsed && <p className="text-[11px] font-bold tracking-widest text-zinc-500">CATEGORIES</p>}
+            <div className={`flex items-center ${isCollapsed ? "justify-center" : "justify-between px-2"} mb-2`}>
+              {!isCollapsed && <p className="text-[11px] font-bold tracking-widest text-zinc-500">CATEGORIES</p>}
               <button
-                onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-                className="p-1 rounded-lg hover:bg-white/10 text-zinc-400 cursor-pointer"
-                title={sidebarCollapsed ? "Expand Sidebar" : "Compress Sidebar"}
+                onClick={() => {
+                  setSidebarCollapsed(!sidebarCollapsed);
+                  setSidebarHovered(false);
+                }}
+                className="p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 cursor-pointer"
+                title={sidebarCollapsed ? "Pin Sidebar Open" : "Collapse Sidebar"}
               >
                 {sidebarCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
               </button>
@@ -477,7 +486,7 @@ export default function App() {
                       setShowSettings(false);
                       setShowHistory(false);
                     }}
-                    className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                    className={`w-full flex items-center ${isCollapsed ? "justify-center px-0" : "justify-between px-3.5"} py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
                       active
                         ? darkMode
                           ? `${accent.soft} border`
@@ -488,10 +497,10 @@ export default function App() {
                     }`}
                   >
                     <span className="flex items-center gap-2.5">
-                      <ToolIcon name={cat.icon} className="w-4 h-4" />
-                      <span>{cat.label}</span>
+                      <ToolIcon name={cat.icon} className="w-4 h-4 shrink-0" />
+                      {!isCollapsed && <span>{cat.label}</span>}
                     </span>
-                    <span className="text-[11px] opacity-70">{count}</span>
+                    {!isCollapsed && <span className="text-[11px] opacity-70">{count}</span>}
                   </button>
                 );
               })}
@@ -505,7 +514,7 @@ export default function App() {
                   setSelectedTool(null);
                   setError(null);
                 }}
-                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                className={`w-full flex items-center ${isCollapsed ? "justify-center px-0" : "justify-between px-3.5"} py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
                   showHistory
                     ? darkMode ? `${accent.soft} border` : `${accent.softLight} border`
                     : darkMode
@@ -514,17 +523,19 @@ export default function App() {
                 }`}
               >
                 <span className="flex items-center gap-2.5">
-                  <History className="w-4 h-4" />
-                  <span>Activity</span>
+                  <History className="w-4 h-4 shrink-0" />
+                  {!isCollapsed && <span>Activity</span>}
                 </span>
-                <span className="text-[11px] opacity-70">{history.length}</span>
+                {!isCollapsed && <span className="text-[11px] opacity-70">{history.length}</span>}
               </button>
             </div>
           </div>
 
-          <div className="space-y-1">
-            {kconvertsMenuOpen && !sidebarCollapsed && (
-              <div className="mb-2 space-y-1 pl-2 border-l border-white/10">
+          <div className={`rounded-2xl border p-1.5 ${
+            darkMode ? "bg-white/[0.03] border-white/10" : "bg-white border-zinc-200"
+          }`}>
+            {kconvertsMenuOpen && !isCollapsed && (
+              <div className="mb-1.5 space-y-0.5 p-1">
                 {[
                   { id: "settings", label: t.settingsTitle },
                   { id: "local_data", label: `Local Data (${history.length})` },
@@ -543,7 +554,7 @@ export default function App() {
                     className={`w-full text-left px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition ${
                       showSettings && hubTab === tab.id
                         ? darkMode ? `${accent.soft}` : `${accent.softLight}`
-                        : darkMode ? "text-zinc-400 hover:text-white" : "text-zinc-600 hover:text-zinc-900"
+                        : darkMode ? "text-zinc-400 hover:text-white hover:bg-white/5" : "text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100"
                     }`}
                   >
                     {tab.label}
@@ -553,20 +564,20 @@ export default function App() {
             )}
             <button
               onClick={() => setKconvertsMenuOpen(!kconvertsMenuOpen)}
-              className={`w-full text-left p-2.5 rounded-xl border transition cursor-pointer ${
+              className={`w-full text-left p-2 rounded-xl transition cursor-pointer ${
                 showSettings
                   ? darkMode ? `${accent.soft}` : `${accent.softLight}`
-                  : darkMode ? "bg-white/[0.03] border-white/10 hover:bg-white/[0.06]" : "bg-white border-zinc-200 hover:border-zinc-300"
+                  : darkMode ? "hover:bg-white/[0.05]" : "hover:bg-zinc-100"
               }`}
             >
-              <div className="flex items-center justify-between">
+              <div className={`flex items-center ${isCollapsed ? "justify-center" : "justify-between"}`}>
                 <div className="flex items-center gap-2 text-xs font-bold">
                   <KConvertsLogo className="w-4 h-4 shrink-0" />
-                  {!sidebarCollapsed && <span>kconverts</span>}
+                  {!isCollapsed && <span>kconverts</span>}
                 </div>
-                {!sidebarCollapsed && <Settings className="w-3.5 h-3.5 opacity-60" />}
+                {!isCollapsed && <Settings className="w-3.5 h-3.5 opacity-60" />}
               </div>
-              {!sidebarCollapsed && (
+              {!isCollapsed && (
                 <p className={`text-[11px] mt-1 ${mutedText}`}>
                   {engineOnline ? "Settings • Local Data • About" : "Starting local engine..."}
                 </p>
