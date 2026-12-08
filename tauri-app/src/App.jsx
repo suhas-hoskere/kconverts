@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import {
   Search, ArrowLeft, Upload, CheckCircle2, AlertCircle, Sun, Moon, Sparkles, Lock,
-  Settings, FolderOpen, FileStack, History, Eye, X, ChevronLeft, ChevronRight, ArrowUp, ArrowDown, LayoutGrid, Layers, RefreshCw, Zap, PenTool, Shield,
+  Settings, FolderOpen, FileStack, History, Eye, X, ChevronLeft, ChevronRight, ArrowUp, ArrowDown, PanelLeftClose, PanelLeftOpen, LayoutGrid, Layers, RefreshCw, Zap, PenTool, Shield,
   Combine, Scissors, ArrowUpDown, RotateCw, Crop, Trash2, FileOutput, Grid2x2,
   FileText, FilePlus2, Table, FileSpreadsheet, Presentation, MonitorPlay, Image, Images,
   ScanText, SearchCheck, Minimize2, Wrench, Layers2, Contrast, MoonStar, Archive,
@@ -112,8 +112,12 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTool, setSelectedTool] = useState(null);
   const [showSettings, setShowSettings] = useState(false);
+  const [kconvertsMenuOpen, setKconvertsMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [hubTab, setHubTab] = useState("settings"); // "settings" | "local_data" | "about" | "privacy" | "developer"
   const [showHistory, setShowHistory] = useState(false);
+  const [openTabs, setOpenTabs] = useState([]); // [{ id, path, name, kind, pageIndex, totalPages, data, loading }]
+  const [activeTabId, setActiveTabId] = useState(null);
   const [history, setHistory] = useState(() => {
     try {
       const saved = localStorage.getItem("filehub_history");
@@ -315,40 +319,57 @@ export default function App() {
     }
   };
 
-  const openPreview = async (path, pageIndex = 0) => {
-    if (!path || !path.toLowerCase().endsWith(".pdf")) {
-      setError("Preview is available for PDF files.");
-      return;
-    }
-    setPreviewState({ path, pageIndex, totalPages: 1, image: null, loading: true });
+  const openPreview = async (path, pageIndex = 0, existingTabId = null) => {
+    if (!path) return;
+    const lower = path.toLowerCase();
+    const name = path.split(/[/\\]/).pop();
+    const tabId = existingTabId || `${path}-${Date.now()}`;
+
+    setOpenTabs((prev) => {
+      const exists = prev.find((t) => t.id === tabId);
+      if (exists) return prev.map((t) => (t.id === tabId ? { ...t, loading: true, pageIndex } : t));
+      return [...prev, { id: tabId, path, name, kind: "loading", pageIndex, totalPages: 1, data: null, loading: true }];
+    });
+    setActiveTabId(tabId);
+
     try {
-      const [infoRes, prevRes] = await Promise.all([
-        fetch(`${API_BASE}/api/pdf/info`, {
+      if (lower.endsWith(".pdf")) {
+        const [infoRes, prevRes] = await Promise.all([
+          fetch(`${API_BASE}/api/pdf/info`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ path }),
+          }),
+          fetch(`${API_BASE}/api/pdf/preview`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ path, page_index: pageIndex, dpi: 110 }),
+          }),
+        ]);
+        if (!infoRes.ok || !prevRes.ok) throw new Error("File not found — it may have been moved or deleted.");
+        const info = await infoRes.json();
+        const prev = await prevRes.json();
+        setOpenTabs((tabs) =>
+          tabs.map((t) =>
+            t.id === tabId ? { ...t, kind: "pdf", pageIndex, totalPages: info.pages || 1, data: prev.image, loading: false } : t
+          )
+        );
+      } else {
+        const res = await fetch(`${API_BASE}/api/file/preview`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ path }),
-        }),
-        fetch(`${API_BASE}/api/pdf/preview`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ path, page_index: pageIndex, dpi: 110 }),
-        }),
-      ]);
-      if (!infoRes.ok || !prevRes.ok) {
-        throw new Error("File not found — it may have been moved or deleted.");
+        });
+        if (!res.ok) throw new Error("File not found — it may have been moved or deleted.");
+        const fileRes = await res.json();
+        setOpenTabs((tabs) =>
+          tabs.map((t) => (t.id === tabId ? { ...t, kind: fileRes.kind, data: fileRes.data || null, loading: false } : t))
+        );
       }
-      const info = await infoRes.json();
-      const prev = await prevRes.json();
-      setPreviewState({
-        path,
-        pageIndex,
-        totalPages: info.pages || 1,
-        image: prev.image,
-        loading: false,
-      });
     } catch (err) {
-      setPreviewState(null);
-      setError(err.message || "Could not preview PDF.");
+      setOpenTabs((tabs) => tabs.filter((t) => t.id !== tabId));
+      setActiveTabId(null);
+      setError(err.message || "Could not preview file.");
     }
   };
 
@@ -431,9 +452,18 @@ export default function App() {
       {/* Body */}
       <div className="flex flex-1 overflow-hidden">
         {/* Left Glass Sidebar */}
-        <aside className={`w-60 border-r p-4 flex flex-col justify-between backdrop-blur-xl ${sidebarClass}`}>
+        <aside className={`${sidebarCollapsed ? "w-16 px-2" : "w-60 p-4"} border-r flex flex-col justify-between backdrop-blur-xl transition-all duration-150 ${sidebarClass}`}>
           <div>
-            <p className="text-[11px] font-bold tracking-widest text-zinc-500 px-3 mb-2">CATEGORIES</p>
+            <div className="flex items-center justify-between px-2 mb-2">
+              {!sidebarCollapsed && <p className="text-[11px] font-bold tracking-widest text-zinc-500">CATEGORIES</p>}
+              <button
+                onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+                className="p-1 rounded-lg hover:bg-white/10 text-zinc-400 cursor-pointer"
+                title={sidebarCollapsed ? "Expand Sidebar" : "Compress Sidebar"}
+              >
+                {sidebarCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
+              </button>
+            </div>
             <nav className="space-y-1">
               {CATEGORIES.map((cat) => {
                 const count = cat.id === "all" ? TOOLS.length : TOOLS.filter((t) => t.category === cat.id).length;
@@ -492,29 +522,57 @@ export default function App() {
             </div>
           </div>
 
-          <button
-            onClick={() => {
-              setShowSettings(true);
-              setShowHistory(false);
-              setSelectedTool(null);
-            }}
-            className={`w-full text-left p-3 rounded-xl border transition cursor-pointer ${
-              showSettings
-                ? darkMode ? `${accent.soft}` : `${accent.softLight}`
-                : darkMode ? "bg-white/[0.03] border-white/10 hover:bg-white/[0.06]" : "bg-white border-zinc-200 hover:border-zinc-300"
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-xs font-bold">
-                <KConvertsLogo className="w-4 h-4" />
-                <span>kconverts</span>
+          <div className="space-y-1">
+            {kconvertsMenuOpen && !sidebarCollapsed && (
+              <div className="mb-2 space-y-1 pl-2 border-l border-white/10">
+                {[
+                  { id: "settings", label: t.settingsTitle },
+                  { id: "local_data", label: `Local Data (${history.length})` },
+                  { id: "about", label: "About App" },
+                  { id: "privacy", label: "Privacy & Terms" },
+                  { id: "developer", label: "Developer & Donate" },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => {
+                      setHubTab(tab.id);
+                      setShowSettings(true);
+                      setShowHistory(false);
+                      setSelectedTool(null);
+                    }}
+                    className={`w-full text-left px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition ${
+                      showSettings && hubTab === tab.id
+                        ? darkMode ? `${accent.soft}` : `${accent.softLight}`
+                        : darkMode ? "text-zinc-400 hover:text-white" : "text-zinc-600 hover:text-zinc-900"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
               </div>
-              <Settings className="w-3.5 h-3.5 opacity-60" />
-            </div>
-            <p className={`text-[11px] mt-1 ${mutedText}`}>
-              {engineOnline ? "Settings • Local Data • About" : "Starting local engine..."}
-            </p>
-          </button>
+            )}
+            <button
+              onClick={() => setKconvertsMenuOpen(!kconvertsMenuOpen)}
+              className={`w-full text-left p-2.5 rounded-xl border transition cursor-pointer ${
+                showSettings
+                  ? darkMode ? `${accent.soft}` : `${accent.softLight}`
+                  : darkMode ? "bg-white/[0.03] border-white/10 hover:bg-white/[0.06]" : "bg-white border-zinc-200 hover:border-zinc-300"
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-xs font-bold">
+                  <KConvertsLogo className="w-4 h-4 shrink-0" />
+                  {!sidebarCollapsed && <span>kconverts</span>}
+                </div>
+                {!sidebarCollapsed && <Settings className="w-3.5 h-3.5 opacity-60" />}
+              </div>
+              {!sidebarCollapsed && (
+                <p className={`text-[11px] mt-1 ${mutedText}`}>
+                  {engineOnline ? "Settings • Local Data • About" : "Starting local engine..."}
+                </p>
+              )}
+            </button>
+          </div>
         </aside>
 
         {/* Main Content */}
@@ -1193,58 +1251,110 @@ export default function App() {
         </main>
       </div>
 
-      {/* PDF Preview Modal */}
-      {previewState && (
-        <div
-          onClick={() => setPreviewState(null)}
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-6"
-        >
+      {/* Multi-Tab In-App File Viewer Modal */}
+      {openTabs.length > 0 && activeTabId && (() => {
+        const activeTab = openTabs.find((t) => t.id === activeTabId) || openTabs[0];
+        return (
           <div
-            onClick={(e) => e.stopPropagation()}
-            className={`max-w-3xl w-full max-h-[90vh] rounded-2xl border flex flex-col overflow-hidden ${
-              darkMode ? "bg-zinc-900 border-white/15 text-white" : "bg-white border-zinc-200 text-zinc-900"
-            }`}
+            onClick={() => setActiveTabId(null)}
+            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-6"
           >
-            <div className="px-5 py-3.5 border-b border-white/10 flex items-center justify-between gap-4">
-              <div className="min-w-0">
-                <p className="text-xs font-bold truncate">{previewState.path.split(/[/\\]/).pop()}</p>
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`max-w-4xl w-full max-h-[90vh] rounded-2xl border flex flex-col overflow-hidden ${
+                darkMode ? "bg-zinc-900 border-white/15 text-white" : "bg-white border-zinc-200 text-zinc-900"
+              }`}
+            >
+              {/* Open File Tabs */}
+              <div className="px-3 pt-2.5 border-b border-white/10 flex items-center gap-1.5 overflow-x-auto">
+                {openTabs.map((tab) => (
+                  <div
+                    key={tab.id}
+                    onClick={() => setActiveTabId(tab.id)}
+                    className={`px-3 py-1.5 rounded-t-lg text-xs font-semibold flex items-center gap-2 cursor-pointer shrink-0 ${
+                      tab.id === activeTab.id
+                        ? darkMode ? "bg-zinc-800 text-white" : "bg-zinc-100 text-zinc-900"
+                        : "text-zinc-400 hover:text-white"
+                    }`}
+                  >
+                    <span className="truncate max-w-[140px]">{tab.name}</span>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const remaining = openTabs.filter((x) => x.id !== tab.id);
+                        setOpenTabs(remaining);
+                        if (activeTabId === tab.id) {
+                          setActiveTabId(remaining[0]?.id || null);
+                        }
+                      }}
+                      className="hover:text-red-400 cursor-pointer"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              {/* Toolbar */}
+              <div className="px-5 py-2.5 border-b border-white/10 flex items-center justify-between gap-4">
                 <p className={`text-[11px] ${mutedText}`}>
-                  Page {previewState.pageIndex + 1} of {previewState.totalPages}
+                  {activeTab.kind === "pdf" ? `Page ${activeTab.pageIndex + 1} of ${activeTab.totalPages}` : activeTab.path}
                 </p>
+                <div className="flex items-center gap-2 shrink-0">
+                  {activeTab.kind === "pdf" && (
+                    <>
+                      <button
+                        disabled={activeTab.pageIndex <= 0 || activeTab.loading}
+                        onClick={() => openPreview(activeTab.path, activeTab.pageIndex - 1, activeTab.id)}
+                        className="p-1.5 rounded-lg border border-white/15 disabled:opacity-30 cursor-pointer"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+                      <button
+                        disabled={activeTab.pageIndex >= activeTab.totalPages - 1 || activeTab.loading}
+                        onClick={() => openPreview(activeTab.path, activeTab.pageIndex + 1, activeTab.id)}
+                        className="p-1.5 rounded-lg border border-white/15 disabled:opacity-30 cursor-pointer"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </>
+                  )}
+                  <button
+                    onClick={() => openOutput(activeTab.path)}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer ${accent.bg}`}
+                  >
+                    Open Externally
+                  </button>
+                  <button
+                    onClick={() => setActiveTabId(null)}
+                    className="p-1.5 rounded-lg border border-white/15 cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  disabled={previewState.pageIndex <= 0 || previewState.loading}
-                  onClick={() => openPreview(previewState.path, previewState.pageIndex - 1)}
-                  className="p-1.5 rounded-lg border border-white/15 disabled:opacity-30 cursor-pointer"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <button
-                  disabled={previewState.pageIndex >= previewState.totalPages - 1 || previewState.loading}
-                  onClick={() => openPreview(previewState.path, previewState.pageIndex + 1)}
-                  className="p-1.5 rounded-lg border border-white/15 disabled:opacity-30 cursor-pointer"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => setPreviewState(null)}
-                  className="p-1.5 rounded-lg border border-white/15 cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+
+              {/* Content */}
+              <div className="flex-1 overflow-auto p-6 flex items-center justify-center bg-black/20">
+                {activeTab.loading ? (
+                  <p className={`text-xs ${mutedText}`}>Loading preview...</p>
+                ) : activeTab.kind === "pdf" || activeTab.kind === "image" ? (
+                  <img src={activeTab.data} alt={activeTab.name} className="max-h-[68vh] rounded-lg shadow-xl" />
+                ) : activeTab.kind === "text" ? (
+                  <pre className="w-full text-xs whitespace-pre-wrap font-mono p-4 rounded-xl bg-black/30 max-h-[65vh] overflow-auto">
+                    {activeTab.data}
+                  </pre>
+                ) : (
+                  <div className="text-center space-y-3">
+                    <p className="text-sm font-semibold">Office document ready</p>
+                    <p className={`text-xs ${mutedText}`}>Click "Open Externally" above to view {activeTab.name} in its native app.</p>
+                  </div>
+                )}
               </div>
-            </div>
-            <div className="flex-1 overflow-auto p-6 flex items-center justify-center bg-black/20">
-              {previewState.loading ? (
-                <p className={`text-xs ${mutedText}`}>Rendering page preview...</p>
-              ) : (
-                <img src={previewState.image} alt="PDF Page Preview" className="max-h-[70vh] rounded-lg shadow-xl" />
-              )}
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

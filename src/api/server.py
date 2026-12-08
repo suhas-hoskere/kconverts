@@ -271,6 +271,26 @@ class EngineRequestHandler(BaseHTTPRequestHandler):
             raw = self.rfile.read(length) if length > 0 else b"{}"
             data = json.loads(raw.decode("utf-8"))
 
+            if self.path == "/api/file/preview":
+                path = data.get("path", "")
+                if not path or not os.path.exists(path):
+                    self._send_json(404, {"ok": False, "error": "File not found"})
+                    return
+                ext = os.path.splitext(path)[1].lower()
+                if ext in (".png", ".jpg", ".jpeg", ".webp", ".gif"):
+                    with open(path, "rb") as f:
+                        b64 = base64.b64encode(f.read()).decode("ascii")
+                    mime = "image/png" if ext == ".png" else "image/jpeg"
+                    self._send_json(200, {"ok": True, "kind": "image", "data": f"data:{mime};base64,{b64}"})
+                    return
+                if ext in (".txt", ".md", ".csv", ".log"):
+                    with open(path, "r", encoding="utf-8", errors="replace") as f:
+                        txt = f.read(200_000)
+                    self._send_json(200, {"ok": True, "kind": "text", "data": txt})
+                    return
+                self._send_json(200, {"ok": True, "kind": "external", "ext": ext})
+                return
+
             if self.path == "/api/open":
                 target = data.get("path", "")
                 if target and os.path.exists(target):
