@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import {
   Search, ArrowLeft, Upload, CheckCircle2, AlertCircle, Sun, Moon, Sparkles, Lock,
-  Settings, FolderOpen, FileStack, History, Eye, X, ChevronLeft, ChevronRight, LayoutGrid, Layers, RefreshCw, Zap, PenTool, Shield,
+  Settings, FolderOpen, FileStack, History, Eye, X, ChevronLeft, ChevronRight, ArrowUp, ArrowDown, LayoutGrid, Layers, RefreshCw, Zap, PenTool, Shield,
   Combine, Scissors, ArrowUpDown, RotateCw, Crop, Trash2, FileOutput, Grid2x2,
   FileText, FilePlus2, Table, FileSpreadsheet, Presentation, MonitorPlay, Image, Images,
   ScanText, SearchCheck, Minimize2, Wrench, Layers2, Contrast, MoonStar, Archive,
@@ -53,6 +53,7 @@ export default function App() {
   });
 
   const [activeCategory, setActiveCategory] = useState("all");
+  const [sortBy, setSortBy] = useState("default"); // "default" | "az" | "za" | "category"
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTool, setSelectedTool] = useState(null);
   const [showSettings, setShowSettings] = useState(false);
@@ -126,12 +127,16 @@ export default function App() {
 
   const filteredTools = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return TOOLS.filter((t) => {
+    const list = TOOLS.filter((t) => {
       const catOk = activeCategory === "all" || t.category === activeCategory;
       const qOk = !q || t.title.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q) || t.category.toLowerCase().includes(q);
       return catOk && qOk;
     });
-  }, [activeCategory, searchQuery]);
+    if (sortBy === "az") return [...list].sort((a, b) => a.title.localeCompare(b.title));
+    if (sortBy === "za") return [...list].sort((a, b) => b.title.localeCompare(a.title));
+    if (sortBy === "category") return [...list].sort((a, b) => a.category.localeCompare(b.category) || a.title.localeCompare(b.title));
+    return list;
+  }, [activeCategory, searchQuery, sortBy]);
 
   const openTool = (tool) => {
     setShowSettings(false);
@@ -704,27 +709,51 @@ export default function App() {
               <h2 className="text-2xl font-extrabold tracking-tight">Every tool you need to work with files in one place</h2>
               <p className={`text-sm mt-1 ${mutedText}`}>Select a tool below to process, convert, or edit your documents completely offline.</p>
 
-              {/* Popular Quick Pills */}
-              <div className="flex flex-wrap items-center gap-2 mt-4 mb-7">
-                <span className={`text-xs font-semibold flex items-center gap-1 ${mutedText}`}>
-                  <Sparkles className="w-3.5 h-3.5" /> Popular:
-                </span>
-                {["merge", "compress", "pdf_to_word", "edit_pdf", "protect"].map((id) => {
-                  const t = TOOLS.find((x) => x.id === id);
-                  return (
+              {/* Popular Quick Pills & Sort Controls */}
+              <div className="flex flex-wrap items-center justify-between gap-3 mt-4 mb-7">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className={`text-xs font-semibold flex items-center gap-1 ${mutedText}`}>
+                    <Sparkles className="w-3.5 h-3.5" /> Popular:
+                  </span>
+                  {["merge", "compress", "pdf_to_word", "edit_pdf", "protect"].map((id) => {
+                    const t = TOOLS.find((x) => x.id === id);
+                    return (
+                      <button
+                        key={id}
+                        onClick={() => openTool(t)}
+                        className={`px-3.5 py-1 rounded-full text-xs font-semibold border transition cursor-pointer ${
+                          darkMode
+                            ? "bg-white/5 border-white/15 text-zinc-300 hover:bg-white/15 hover:text-white"
+                            : "bg-white border-zinc-300 text-zinc-700 hover:bg-zinc-100"
+                        }`}
+                      >
+                        {t.title}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <span className={`text-xs font-semibold ${mutedText}`}>Sort:</span>
+                  {[
+                    { id: "default", label: "Default" },
+                    { id: "az", label: "A–Z" },
+                    { id: "za", label: "Z–A" },
+                    { id: "category", label: "Category" },
+                  ].map((s) => (
                     <button
-                      key={id}
-                      onClick={() => openTool(t)}
-                      className={`px-3.5 py-1 rounded-full text-xs font-semibold border transition cursor-pointer ${
-                        darkMode
-                          ? "bg-white/5 border-white/15 text-zinc-300 hover:bg-white/15 hover:text-white"
-                          : "bg-white border-zinc-300 text-zinc-700 hover:bg-zinc-100"
+                      key={s.id}
+                      onClick={() => setSortBy(s.id)}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer transition ${
+                        sortBy === s.id
+                          ? darkMode ? `${accent.soft}` : `${accent.softLight}`
+                          : darkMode ? "border-white/10 text-zinc-400 hover:text-white" : "border-zinc-200 text-zinc-600 hover:text-zinc-900"
                       }`}
                     >
-                      {t.title}
+                      {s.label}
                     </button>
-                  );
-                })}
+                  ))}
+                </div>
               </div>
 
               {/* 3-column Bento Tool Grid */}
@@ -821,6 +850,72 @@ export default function App() {
                     </div>
                   )}
                 </div>
+
+                {/* Reorderable File List (for multi-file tools) */}
+                {selectedFiles.length > 0 && (
+                  <div className="mt-4 space-y-2">
+                    {selectedFiles.map((file, idx) => (
+                      <div
+                        key={`${file}-${idx}`}
+                        className={`px-3.5 py-2 rounded-xl border flex items-center justify-between gap-2 text-xs ${
+                          darkMode ? "bg-white/[0.03] border-white/10" : "bg-zinc-50 border-zinc-200"
+                        }`}
+                      >
+                        <span className="truncate flex-1 font-medium">{idx + 1}. {file.split(/[/\\]/).pop()}</span>
+                        <div className="flex items-center gap-1 shrink-0">
+                          {file.toLowerCase().endsWith(".pdf") && (
+                            <button
+                              type="button"
+                              onClick={() => openPreview(file)}
+                              className="p-1 rounded hover:bg-white/10 cursor-pointer"
+                              title="Preview"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                          {selectedFiles.length > 1 && (
+                            <>
+                              <button
+                                type="button"
+                                disabled={idx === 0}
+                                onClick={() => {
+                                  const next = [...selectedFiles];
+                                  [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                                  setSelectedFiles(next);
+                                }}
+                                className="p-1 rounded hover:bg-white/10 disabled:opacity-30 cursor-pointer"
+                                title="Move Up"
+                              >
+                                <ArrowUp className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={idx === selectedFiles.length - 1}
+                                onClick={() => {
+                                  const next = [...selectedFiles];
+                                  [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+                                  setSelectedFiles(next);
+                                }}
+                                className="p-1 rounded hover:bg-white/10 disabled:opacity-30 cursor-pointer"
+                                title="Move Down"
+                              >
+                                <ArrowDown className="w-3.5 h-3.5" />
+                              </button>
+                            </>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setSelectedFiles(selectedFiles.filter((_, i) => i !== idx))}
+                            className="p-1 rounded hover:bg-red-500/20 text-red-400 cursor-pointer"
+                            title="Remove"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 {/* Dynamic Options */}
                 {selectedTool.fields.length > 0 && (
