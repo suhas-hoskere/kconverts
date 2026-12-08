@@ -116,6 +116,16 @@ export default function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [sidebarHovered, setSidebarHovered] = useState(false);
   const isCollapsed = sidebarCollapsed && !sidebarHovered;
+  const [sidebarExpandedReady, setSidebarExpandedReady] = useState(true);
+
+  useEffect(() => {
+    if (isCollapsed) {
+      setSidebarExpandedReady(false);
+      return;
+    }
+    const timer = setTimeout(() => setSidebarExpandedReady(true), 160);
+    return () => clearTimeout(timer);
+  }, [isCollapsed]);
   const [hubTab, setHubTab] = useState("settings"); // "settings" | "local_data" | "about" | "privacy" | "developer"
   const [showHistory, setShowHistory] = useState(false);
   const [openTabs, setOpenTabs] = useState([]); // [{ id, path, name, kind, pageIndex, totalPages, data, loading }]
@@ -555,7 +565,7 @@ export default function App() {
           <div className={`mt-auto relative h-[54px] shrink-0 rounded-2xl border p-1.5 ${
             darkMode ? "bg-white/[0.03] border-white/10" : "bg-white border-zinc-200"
           }`}>
-            {kconvertsMenuOpen && !isCollapsed && (
+            {kconvertsMenuOpen && sidebarExpandedReady && (
               <div className={`absolute bottom-14 left-0 w-[216px] flex flex-col gap-0.5 rounded-2xl border p-1.5 shadow-2xl z-50 whitespace-nowrap ${
                 darkMode ? "bg-zinc-900 border-white/15" : "bg-white border-zinc-200"
               }`}>
