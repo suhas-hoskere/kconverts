@@ -27,7 +27,7 @@ from src.engine.editor import (
     set_pdf_metadata, apply_page_annotations, crop_pdf,
     flatten_pdf, sign_pdf, compare_pdfs, find_and_replace_text
 )
-from src.engine.ocr import ocr_pdf_to_text, make_searchable_pdf
+from src.engine.ocr import extract_ocr_text, make_searchable_pdf
 
 
 def _default_output_path(input_path: str, suffix: str, ext: str = ".pdf") -> str:
@@ -134,7 +134,7 @@ def execute_tool(tool_id: str, params: Dict[str, Any]) -> Dict[str, Any]:
         mode = params.get("mode", "text")
         if mode == "ocr":
             out = output_path or _default_output_path(primary, "ocr", ".txt")
-            ocr_pdf_to_text(primary, out)
+            extract_ocr_text(primary, out)
         else:
             out = output_path or _default_output_path(primary, "text", ".txt")
             pdf_to_text(primary, out)
