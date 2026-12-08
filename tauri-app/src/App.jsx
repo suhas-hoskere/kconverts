@@ -33,6 +33,49 @@ const ACCENT_THEMES = {
   cyan: { label: "Cyan", swatch: "#06b6d4", bg: "bg-cyan-600 hover:bg-cyan-500 text-white", soft: "bg-cyan-500/15 text-cyan-400 border-cyan-500/30", softLight: "bg-cyan-50 text-cyan-700 border-cyan-200", ring: "focus:border-cyan-500" },
 };
 
+const TRANSLATIONS = {
+  en: {
+    heroTitle: "Every tool you need to work with files in one place",
+    heroSub: "Select a tool below to process, convert, or edit your documents completely offline.",
+    searchPlaceholder: "Search all 32 tools (Ctrl+K)...",
+    settingsTitle: "Settings",
+    activityTitle: "Activity & Conversions",
+    backToAll: "Back to All Tools",
+  },
+  hi: {
+    heroTitle: "फ़ाइलों के साथ काम करने के लिए हर टूल एक जगह",
+    heroSub: "अपने दस्तावेज़ों को पूरी तरह ऑफ़लाइन प्रोसेस, कन्वर्ट या एडिट करने के लिए नीचे एक टूल चुनें।",
+    searchPlaceholder: "सभी 32 टूल खोजें (Ctrl+K)...",
+    settingsTitle: "सेटिंग्स",
+    activityTitle: "गतिविधि और रूपांतरण",
+    backToAll: "सभी टूल्स पर वापस जाएं",
+  },
+  es: {
+    heroTitle: "Todas las herramientas para trabajar con archivos en un solo lugar",
+    heroSub: "Selecciona una herramienta para procesar, convertir o editar tus documentos sin conexión.",
+    searchPlaceholder: "Buscar las 32 herramientas (Ctrl+K)...",
+    settingsTitle: "Configuración",
+    activityTitle: "Actividad y Conversiones",
+    backToAll: "Volver a todas las herramientas",
+  },
+  fr: {
+    heroTitle: "Tous les outils pour travailler avec vos fichiers au même endroit",
+    heroSub: "Sélectionnez un outil ci-dessous pour traiter, convertir ou modifier vos documents hors ligne.",
+    searchPlaceholder: "Rechercher les 32 outils (Ctrl+K)...",
+    settingsTitle: "Paramètres",
+    activityTitle: "Activité et Conversions",
+    backToAll: "Retour aux outils",
+  },
+  de: {
+    heroTitle: "Alle Werkzeuge für Ihre Dateien an einem Ort",
+    heroSub: "Wählen Sie ein Tool aus, um Ihre Dokumente vollständig offline zu bearbeiten oder zu konvertieren.",
+    searchPlaceholder: "Alle 32 Tools durchsuchen (Ctrl+K)...",
+    settingsTitle: "Einstellungen",
+    activityTitle: "Aktivität & Konvertierungen",
+    backToAll: "Zurück zu allen Tools",
+  },
+};
+
 const DEFAULT_SETTINGS = {
   outputMode: "same", // "same" | "custom"
   customOutputDir: "",
@@ -40,6 +83,9 @@ const DEFAULT_SETTINGS = {
   defaultCompression: "recommended",
   darkMode: true,
   accentColor: "indigo",
+  language: "en",
+  autoOpenOutput: false,
+  compactCards: false,
 };
 
 export default function App() {
@@ -77,6 +123,7 @@ export default function App() {
 
   const darkMode = settings.darkMode;
   const accent = ACCENT_THEMES[settings.accentColor] || ACCENT_THEMES.indigo;
+  const t = TRANSLATIONS[settings.language] || TRANSLATIONS.en;
 
   useEffect(() => {
     try {
@@ -233,6 +280,9 @@ export default function App() {
         throw new Error(data.error || "Engine execution failed");
       }
       setResult(data);
+      if (settings.autoOpenOutput && data.output) {
+        openOutput(data.output);
+      }
       setHistory((prev) => [
         {
           id: Date.now(),
@@ -341,7 +391,7 @@ export default function App() {
                 if (selectedTool) setSelectedTool(null);
                 if (showSettings) setShowSettings(false);
               }}
-              placeholder="Search all 32 tools (Ctrl+K)..."
+              placeholder={t.searchPlaceholder}
               className={`w-80 pl-10 pr-4 py-2 text-xs rounded-full border outline-none transition ${
                 darkMode
                   ? "bg-white/5 border-white/15 text-white placeholder:text-zinc-500 focus:border-white/40 focus:bg-white/10"
@@ -471,7 +521,7 @@ export default function App() {
             <div className="max-w-3xl mx-auto">
               <div className="flex items-center justify-between mb-6">
                 <div>
-                  <h2 className="text-2xl font-extrabold tracking-tight">Activity & Conversions</h2>
+                  <h2 className="text-2xl font-extrabold tracking-tight">{t.activityTitle}</h2>
                   <p className={`text-sm mt-1 ${mutedText}`}>
                     Total operations completed: <span className="font-bold">{history.length}</span>
                   </p>
@@ -547,7 +597,7 @@ export default function App() {
           ) : showSettings ? (
             /* Settings View */
             <div className="max-w-2xl mx-auto">
-              <h2 className="text-2xl font-extrabold tracking-tight">Settings</h2>
+              <h2 className="text-2xl font-extrabold tracking-tight">{t.settingsTitle}</h2>
               <p className={`text-sm mt-1 mb-6 ${mutedText}`}>Configure default save locations, quality presets, and local engine preferences.</p>
 
               <div className={`rounded-2xl p-6 space-y-6 ${darkMode ? "tool-tile-dark" : "tool-tile-light"}`}>
@@ -646,6 +696,49 @@ export default function App() {
                   </select>
                 </div>
 
+                {/* Language Selection */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2">
+                      Language
+                    </label>
+                    <select
+                      value={settings.language}
+                      onChange={(e) => setSettings((s) => ({ ...s, language: e.target.value }))}
+                      className={`w-full px-3.5 py-2.5 rounded-xl text-xs border outline-none ${
+                        darkMode ? "bg-zinc-900 border-white/15 text-white" : "bg-white border-zinc-300 text-zinc-900"
+                      }`}
+                    >
+                      <option value="en">English (Default)</option>
+                      <option value="hi">हिन्दी (Hindi)</option>
+                      <option value="es">Español (Spanish)</option>
+                      <option value="fr">Français (French)</option>
+                      <option value="de">Deutsch (German)</option>
+                    </select>
+                  </div>
+
+                  <div className="flex flex-col justify-end gap-2">
+                    <label className="flex items-center gap-2.5 text-xs font-semibold cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={settings.autoOpenOutput}
+                        onChange={(e) => setSettings((s) => ({ ...s, autoOpenOutput: e.target.checked }))}
+                        className="rounded"
+                      />
+                      <span>Auto-open output file after completion</span>
+                    </label>
+                    <label className="flex items-center gap-2.5 text-xs font-semibold cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={settings.compactCards}
+                        onChange={(e) => setSettings((s) => ({ ...s, compactCards: e.target.checked }))}
+                        className="rounded"
+                      />
+                      <span>Compact dashboard cards</span>
+                    </label>
+                  </div>
+                </div>
+
                 {/* Reset */}
                 <div className="pt-2 border-t border-white/10 flex justify-end items-center">
                   <button
@@ -706,8 +799,8 @@ export default function App() {
             /* Dashboard View */
             <div className="max-w-7xl mx-auto">
               <p className="text-[11px] font-bold tracking-widest text-zinc-500 mb-1">LOCAL PDF WORKSUITE</p>
-              <h2 className="text-2xl font-extrabold tracking-tight">Every tool you need to work with files in one place</h2>
-              <p className={`text-sm mt-1 ${mutedText}`}>Select a tool below to process, convert, or edit your documents completely offline.</p>
+              <h2 className="text-2xl font-extrabold tracking-tight">{t.heroTitle}</h2>
+              <p className={`text-sm mt-1 ${mutedText}`}>{t.heroSub}</p>
 
               {/* Popular Quick Pills & Sort Controls */}
               <div className="flex flex-wrap items-center justify-between gap-3 mt-4 mb-7">
@@ -762,7 +855,7 @@ export default function App() {
                   <div
                     key={tool.id}
                     onClick={() => openTool(tool)}
-                    className={`group rounded-xl p-4 cursor-pointer flex items-center gap-3.5 ${
+                    className={`group rounded-xl ${settings.compactCards ? "p-3" : "p-4"} cursor-pointer flex items-center gap-3.5 ${
                       darkMode ? "tool-tile-dark" : "tool-tile-light"
                     }`}
                   >
@@ -798,7 +891,7 @@ export default function App() {
                   darkMode ? "text-zinc-400 hover:text-white" : "text-zinc-600 hover:text-zinc-900"
                 }`}
               >
-                <ArrowLeft className="w-4 h-4" /> Back to All Tools
+                <ArrowLeft className="w-4 h-4" /> {t.backToAll}
               </button>
 
               <div className={`rounded-2xl p-7 ${darkMode ? "tool-tile-dark" : "tool-tile-light"}`}>
