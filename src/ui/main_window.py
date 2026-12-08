@@ -5,7 +5,7 @@ from PyQt6.QtWidgets import (
     QPushButton, QLineEdit, QScrollArea, QGridLayout, QStackedWidget,
     QFrame, QButtonGroup, QGraphicsOpacityEffect, QApplication
 )
-from PyQt6.QtCore import Qt, QPropertyAnimation, QEasingCurve
+from PyQt6.QtCore import Qt, QPropertyAnimation, QEasingCurve, QObject, QEvent
 from PyQt6.QtGui import QCursor, QShortcut, QKeySequence
 
 from src.ui.theme import MODERN_DARK_THEME, MODERN_LIGHT_THEME, LiquidGlassProxyStyle
@@ -294,6 +294,42 @@ TOOLS_REGISTRY = [
 ]
 
 
+class SmoothScrollFilter(QObject):
+    """
+    Provides a silky-smooth, kinetic inertia scroll with OutCubic deceleration.
+    Replaces abrupt stepped jumps with an organic 60/120fps glide.
+    """
+    def __init__(self, scroll_area: QScrollArea, parent=None):
+        super().__init__(parent)
+        self.scroll_area = scroll_area
+        self.scroll_bar = scroll_area.verticalScrollBar()
+        self.anim = QPropertyAnimation(self.scroll_bar, b"value")
+        self.anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self.anim.setDuration(240)
+
+    def eventFilter(self, obj, event):
+        if event.type() == QEvent.Type.Wheel:
+            delta = event.angleDelta().y()
+            if delta != 0:
+                bar = self.scroll_bar
+                step = -int(delta * 0.65)
+                if self.anim.state() == QPropertyAnimation.State.Running:
+                    current_target = self.anim.endValue()
+                else:
+                    current_target = bar.value()
+
+                if current_target is None:
+                    current_target = bar.value()
+
+                target = max(bar.minimum(), min(bar.maximum(), current_target + step))
+                self.anim.stop()
+                self.anim.setStartValue(bar.value())
+                self.anim.setEndValue(target)
+                self.anim.start()
+                return True
+        return super().eventFilter(obj, event)
+
+
 class AnimatedStackedWidget(QStackedWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -378,27 +414,11 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(24, 0, 24, 0)
 
         brand_layout = QHBoxLayout()
-        brand_layout.setSpacing(12)
+        brand_layout.setSpacing(10)
 
-        logo_tile = QFrame()
-        logo_tile.setFixedSize(38, 38)
-        logo_tile.setStyleSheet("""
-            background: qlineargradient(
-                x1:0, y1:0, x2:0, y2:1,
-                stop:0 rgba(255, 255, 255, 0.14),
-                stop:1 rgba(255, 255, 255, 0.03)
-            );
-            border: 1px solid rgba(255, 255, 255, 0.16);
-            border-top: 1px solid rgba(255, 255, 255, 0.45);
-            border-radius: 10px;
-        """)
-        lt_layout = QVBoxLayout(logo_tile)
-        lt_layout.setContentsMargins(0, 0, 0, 0)
-        lt_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
         logo_lbl = QLabel("📑")
-        logo_lbl.setStyleSheet("font-size: 20px; background: transparent;")
-        lt_layout.addWidget(logo_lbl)
-        brand_layout.addWidget(logo_tile)
+        logo_lbl.setStyleSheet("font-size: 26px; background: transparent;")
+        brand_layout.addWidget(logo_lbl)
 
         title_vbox = QVBoxLayout()
         title_vbox.setSpacing(1)
@@ -415,33 +435,13 @@ class MainWindow(QMainWindow):
 
         layout.addStretch()
 
-        search_container = QFrame()
-        search_container.setStyleSheet("background: transparent;")
-        sc_layout = QHBoxLayout(search_container)
-        sc_layout.setContentsMargins(0, 0, 0, 0)
-        sc_layout.setSpacing(8)
-
         self.search_box = QLineEdit()
         self.search_box.setObjectName("SearchBox")
         self.search_box.setClearButtonEnabled(True)
-        self.search_box.setPlaceholderText("Search all 32 tools...")
+        self.search_box.setPlaceholderText("Search all 32 tools (Ctrl+K)...")
         self.search_box.setFixedWidth(320)
         self.search_box.textChanged.connect(self._on_search_text_changed)
-        sc_layout.addWidget(self.search_box)
-
-        kbd_chip = QLabel("Ctrl K")
-        kbd_chip.setStyleSheet("""
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.16);
-            border-top: 1px solid rgba(255, 255, 255, 0.32);
-            color: #A1A1AA;
-            font-size: 11px;
-            font-weight: 700;
-            padding: 4px 8px;
-            border-radius: 6px;
-        """)
-        sc_layout.addWidget(kbd_chip)
-        layout.addWidget(search_container)
+        layout.addWidget(self.search_box)
 
         layout.addSpacing(16)
 
@@ -538,8 +538,11 @@ class MainWindow(QMainWindow):
     def _create_dashboard(self) -> QWidget:
         self.dashboard_scroll = QScrollArea()
         self.dashboard_scroll.setWidgetResizable(True)
-        self.dashboard_scroll.verticalScrollBar().setSingleStep(40)
-        self.dashboard_scroll.verticalScrollBar().setPageStep(240)
+        self.dashboard_scroll.verticalScrollBar().setSingleStep(16)
+
+        # Smooth kinetic inertia scroll filter
+        self.smooth_scroller = SmoothScrollFilter(self.dashboard_scroll, self)
+        self.dashboard_scroll.viewport().installEventFilter(self.smooth_scroller)
 
         container = QWidget()
         v_layout = QVBoxLayout(container)

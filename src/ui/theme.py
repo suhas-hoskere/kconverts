@@ -168,9 +168,9 @@ QPushButton[class~="sidebar-item"]:checked {
     );
     color: #FFFFFF;
     font-weight: 700;
-    border: 1px solid rgba(255, 255, 255, 0.20);
+    border: 1px solid rgba(255, 255, 255, 0.22);
     border-top: 1px solid rgba(255, 255, 255, 0.45);
-    border-left: 3px solid #FFFFFF;
+    border-radius: 10px;
 }
 
 QPushButton#SidebarItem:checked:hover,
