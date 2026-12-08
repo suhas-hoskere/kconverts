@@ -281,7 +281,7 @@ export default function App() {
             <FileStack className="w-5 h-5" strokeWidth={2} />
           </div>
           <div>
-            <h1 className="text-base font-extrabold tracking-tight leading-tight">FileHub PDF Studio</h1>
+            <h1 className="text-base font-extrabold tracking-tight leading-tight">kconverts</h1>
             <p className={`text-[11px] font-medium ${mutedText}`}>100% Offline • Zero Cloud Uploads • Private</p>
           </div>
         </div>
@@ -382,38 +382,32 @@ export default function App() {
                 </span>
                 <span className="text-[11px] opacity-70">{history.length}</span>
               </button>
-
-              <button
-                onClick={() => {
-                  setShowSettings(true);
-                  setShowHistory(false);
-                  setSelectedTool(null);
-                }}
-                className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
-                  showSettings
-                    ? darkMode
-                      ? "bg-white/15 text-white border border-white/20"
-                      : "bg-zinc-900 text-white"
-                    : darkMode
-                    ? "text-zinc-400 hover:bg-white/8 hover:text-white border border-transparent"
-                    : "text-zinc-600 hover:bg-zinc-200/70 hover:text-zinc-900 border border-transparent"
-                }`}
-              >
-                <Settings className="w-4 h-4" />
-                <span>Settings</span>
-              </button>
             </div>
           </div>
 
-          <div className={`p-3 rounded-xl border ${darkMode ? "bg-white/[0.03] border-white/10" : "bg-white border-zinc-200"}`}>
-            <div className="flex items-center gap-1.5 text-xs font-bold">
-              <Lock className="w-3.5 h-3.5 text-emerald-500" />
-              <span>100% Offline & Private</span>
+          <button
+            onClick={() => {
+              setShowSettings(true);
+              setShowHistory(false);
+              setSelectedTool(null);
+            }}
+            className={`w-full text-left p-3 rounded-xl border transition cursor-pointer ${
+              showSettings
+                ? darkMode ? `${accent.soft}` : `${accent.softLight}`
+                : darkMode ? "bg-white/[0.03] border-white/10 hover:bg-white/[0.06]" : "bg-white border-zinc-200 hover:border-zinc-300"
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-1.5 text-xs font-bold">
+                <Lock className="w-3.5 h-3.5 text-emerald-500" />
+                <span>kconverts • Settings</span>
+              </div>
+              <Settings className="w-3.5 h-3.5 opacity-60" />
             </div>
             <p className={`text-[11px] mt-1 ${mutedText}`}>
-              {engineOnline ? "Local Python Engine Ready" : "Starting local engine..."}
+              {engineOnline ? "Offline Engine Ready • App Info" : "Starting local engine..."}
             </p>
-          </div>
+          </button>
         </aside>
 
         {/* Main Content */}
@@ -606,6 +600,49 @@ export default function App() {
                   >
                     Reset Defaults
                   </button>
+                </div>
+              </div>
+
+              {/* Local Data, About, Privacy & Terms, Developer & Donate */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5">
+                <div className={`rounded-2xl p-5 ${darkMode ? "tool-tile-dark" : "tool-tile-light"}`}>
+                  <h3 className="text-sm font-bold mb-1.5">Local Data & Storage</h3>
+                  <p className={`text-xs leading-relaxed ${mutedText}`}>
+                    All settings and {history.length} conversion history record(s) are stored locally on your device. Zero cloud sync.
+                  </p>
+                  <button
+                    onClick={() => {
+                      setHistory([]);
+                      setSettings(DEFAULT_SETTINGS);
+                    }}
+                    className={`mt-3 px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
+                      darkMode ? "border-white/15 text-zinc-300 hover:bg-white/10" : "border-zinc-300 text-zinc-700 hover:bg-zinc-100"
+                    }`}
+                  >
+                    Clear All Local Data
+                  </button>
+                </div>
+
+                <div className={`rounded-2xl p-5 ${darkMode ? "tool-tile-dark" : "tool-tile-light"}`}>
+                  <h3 className="text-sm font-bold mb-1.5">About kconverts</h3>
+                  <p className={`text-xs leading-relaxed ${mutedText}`}>
+                    kconverts v0.1.0 — 100% offline document & PDF studio powered by Tauri + local Python engines.
+                  </p>
+                  <p className={`text-xs mt-2 ${mutedText}`}>Repository: github.com/suhas-hoskere/kconverts</p>
+                </div>
+
+                <div className={`rounded-2xl p-5 ${darkMode ? "tool-tile-dark" : "tool-tile-light"}`}>
+                  <h3 className="text-sm font-bold mb-1.5">Privacy & Terms</h3>
+                  <p className={`text-xs leading-relaxed ${mutedText}`}>
+                    Your files never leave your computer. No telemetry, no analytics, no external API calls. Provided as-is under open-source terms.
+                  </p>
+                </div>
+
+                <div className={`rounded-2xl p-5 ${darkMode ? "tool-tile-dark" : "tool-tile-light"}`}>
+                  <h3 className="text-sm font-bold mb-1.5">Developer & Support</h3>
+                  <p className={`text-xs leading-relaxed ${mutedText}`}>
+                    Built by Suhas Hoskere. If kconverts saves you time, consider starring the repo or supporting development on GitHub Sponsors.
+                  </p>
                 </div>
               </div>
             </div>
