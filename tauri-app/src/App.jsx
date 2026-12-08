@@ -478,11 +478,11 @@ export default function App() {
         <aside
           onMouseEnter={() => sidebarCollapsed && setSidebarHovered(true)}
           onMouseLeave={() => setSidebarHovered(false)}
-          className={`${isCollapsed ? "w-16 px-2 py-4" : "w-60 p-4"} border-r flex flex-col justify-between backdrop-blur-xl transition-all duration-150 overflow-hidden ${sidebarClass}`}
+          className={`${isCollapsed ? "w-16" : "w-60"} p-3 border-r flex flex-col justify-between backdrop-blur-xl transition-all duration-150 overflow-hidden ${sidebarClass}`}
         >
           <div>
-            <div className={`flex items-center ${isCollapsed ? "justify-center" : "justify-between px-2"} mb-2`}>
-              {!isCollapsed && <p className="text-[11px] font-bold tracking-widest text-zinc-500">CATEGORIES</p>}
+            <div className="h-7 flex items-center justify-between px-2 mb-2">
+              <p className={`text-[11px] font-bold tracking-widest text-zinc-500 transition-opacity ${isCollapsed ? "opacity-0 w-0 overflow-hidden" : "opacity-100"}`}>CATEGORIES</p>
               <button
                 onClick={() => {
                   setSidebarCollapsed(!sidebarCollapsed);
