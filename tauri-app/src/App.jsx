@@ -585,7 +585,7 @@ export default function App() {
             )}
             <button
               onClick={() => setKconvertsMenuOpen(!kconvertsMenuOpen)}
-              className={`w-full text-left p-2 rounded-xl transition cursor-pointer ${
+              className={`w-full h-14 text-left p-2 rounded-xl transition cursor-pointer whitespace-nowrap overflow-hidden ${
                 showSettings
                   ? darkMode ? `${accent.soft}` : `${accent.softLight}`
                   : darkMode ? "hover:bg-white/[0.05]" : "hover:bg-zinc-100"
@@ -594,15 +594,13 @@ export default function App() {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs font-bold">
                   <KConvertsLogo className="w-4 h-4 shrink-0" />
-                  {!isCollapsed && <span>kconverts</span>}
+                  <span className={isCollapsed ? "opacity-0" : "opacity-100"}>kconverts</span>
                 </div>
-                {!isCollapsed && <Settings className="w-3.5 h-3.5 opacity-60" />}
+                <Settings className={`w-3.5 h-3.5 opacity-60 shrink-0 ${isCollapsed ? "opacity-0" : ""}`} />
               </div>
-              {!isCollapsed && (
-                <p className={`text-[11px] mt-1 ${mutedText}`}>
-                  {engineOnline ? "Settings • Local Data • About" : "Starting local engine..."}
-                </p>
-              )}
+              <p className={`text-[11px] mt-1 ${mutedText} ${isCollapsed ? "opacity-0" : "opacity-100"}`}>
+                {engineOnline ? "Settings • Local Data • About" : "Starting local engine..."}
+              </p>
             </button>
           </div>
         </aside>
