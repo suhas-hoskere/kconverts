@@ -478,7 +478,7 @@ export default function App() {
         <aside
           onMouseEnter={() => sidebarCollapsed && setSidebarHovered(true)}
           onMouseLeave={() => setSidebarHovered(false)}
-          className={`${isCollapsed ? "w-16" : "w-60"} p-3 border-r flex flex-col backdrop-blur-xl transition-[width] duration-150 overflow-hidden ${sidebarClass}`}
+          className={`${isCollapsed ? "w-16" : "w-60"} p-3 border-r flex flex-col backdrop-blur-xl transition-[width] duration-150 ${sidebarClass}`}
         >
           <div>
             <div className="h-7 flex items-center justify-between px-2 mb-2">
@@ -556,7 +556,7 @@ export default function App() {
             darkMode ? "bg-white/[0.03] border-white/10" : "bg-white border-zinc-200"
           }`}>
             {kconvertsMenuOpen && !isCollapsed && (
-              <div className={`absolute bottom-14 left-0 w-[216px] rounded-2xl border p-1.5 shadow-2xl space-y-0.5 z-30 whitespace-nowrap overflow-hidden ${
+              <div className={`absolute bottom-14 left-0 w-[216px] rounded-2xl border p-1.5 shadow-2xl space-y-0.5 z-50 whitespace-nowrap ${
                 darkMode ? "bg-zinc-900 border-white/15" : "bg-white border-zinc-200"
               }`}>
                 {[
