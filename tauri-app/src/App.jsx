@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import {
   Search, ArrowLeft, Upload, CheckCircle2, AlertCircle, Sun, Moon, Sparkles, Lock,
-  Settings, FolderOpen, FileStack, History, Eye, X, ChevronLeft, ChevronRight, ArrowUp, ArrowDown, PanelLeftClose, PanelLeftOpen, LayoutGrid, Layers, RefreshCw, Zap, PenTool, Shield,
+  Settings, FolderOpen, FileStack, History, Eye, X, ChevronLeft, ChevronRight, ArrowUp, ArrowDown, GripVertical, PanelLeftClose, PanelLeftOpen, LayoutGrid, Layers, RefreshCw, Zap, PenTool, Shield,
   Combine, Scissors, ArrowUpDown, RotateCw, Crop, Trash2, FileOutput, Grid2x2,
   FileText, FilePlus2, Table, FileSpreadsheet, Presentation, MonitorPlay, Image, Images,
   ScanText, SearchCheck, Minimize2, Wrench, Layers2, Contrast, MoonStar, Archive,
@@ -149,6 +149,7 @@ export default function App() {
     }
   });
   const [selectedFiles, setSelectedFiles] = useState([]);
+  const [dragIdx, setDragIdx] = useState(null);
   const [fieldValues, setFieldValues] = useState({});
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState(null);
@@ -1184,10 +1185,24 @@ export default function App() {
                     {selectedFiles.map((file, idx) => (
                       <div
                         key={`${file}-${idx}`}
+                        draggable={selectedFiles.length > 1}
+                        onDragStart={() => setDragIdx(idx)}
+                        onDragOver={(e) => e.preventDefault()}
+                        onDrop={() => {
+                          if (dragIdx === null || dragIdx === idx) return;
+                          const next = [...selectedFiles];
+                          const [moved] = next.splice(dragIdx, 1);
+                          next.splice(idx, 0, moved);
+                          setSelectedFiles(next);
+                          setDragIdx(null);
+                        }}
                         className={`px-3.5 py-2 rounded-xl border flex items-center justify-between gap-2 text-xs ${
                           darkMode ? "bg-white/[0.03] border-white/10" : "bg-zinc-50 border-zinc-200"
                         }`}
                       >
+                        {selectedFiles.length > 1 && (
+                          <GripVertical className="w-4 h-4 text-zinc-500 cursor-grab shrink-0" />
+                        )}
                         <span className="truncate flex-1 font-medium">{idx + 1}. {file.split(/[/\\]/).pop()}</span>
                         <div className="flex items-center gap-1 shrink-0">
                           {file.toLowerCase().endsWith(".pdf") && (
