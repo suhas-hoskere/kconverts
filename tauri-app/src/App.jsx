@@ -20,6 +20,15 @@ const ICON_MAP = {
   SquarePen, Signature, Droplets, Hash, Tags, GitCompareArrows, Lock, Unlock
 };
 
+function KConvertsLogo({ className = "w-5 h-5" }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className} aria-label="kconverts logo">
+      <rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" strokeWidth="1.9" />
+      <path d="M8.5 7.5V16.5M8.5 12L14.5 7.5M10.8 10.5L15.5 16.5" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 function ToolIcon({ name, className = "w-5 h-5" }) {
   const Icon = ICON_MAP[name] || FileText;
   return <Icon className={className} strokeWidth={1.85} />;
@@ -103,6 +112,7 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTool, setSelectedTool] = useState(null);
   const [showSettings, setShowSettings] = useState(false);
+  const [hubTab, setHubTab] = useState("settings"); // "settings" | "local_data" | "about" | "privacy" | "developer"
   const [showHistory, setShowHistory] = useState(false);
   const [history, setHistory] = useState(() => {
     try {
@@ -281,7 +291,11 @@ export default function App() {
       }
       setResult(data);
       if (settings.autoOpenOutput && data.output) {
-        openOutput(data.output);
+        if (data.output.toLowerCase().endsWith(".pdf")) {
+          openPreview(data.output);
+        } else {
+          openOutput(data.output);
+        }
       }
       setHistory((prev) => [
         {
@@ -371,7 +385,7 @@ export default function App() {
           }}
         >
           <div className={`w-9 h-9 rounded-xl flex items-center justify-center border ${accent.bg} border-transparent`}>
-            <FileStack className="w-5 h-5" strokeWidth={2} />
+            <KConvertsLogo className="w-5 h-5" />
           </div>
           <div>
             <h1 className="text-base font-extrabold tracking-tight leading-tight">kconverts</h1>
@@ -491,14 +505,14 @@ export default function App() {
             }`}
           >
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-xs font-bold">
-                <Lock className="w-3.5 h-3.5 text-emerald-500" />
-                <span>kconverts • Settings</span>
+              <div className="flex items-center gap-2 text-xs font-bold">
+                <KConvertsLogo className="w-4 h-4" />
+                <span>kconverts</span>
               </div>
               <Settings className="w-3.5 h-3.5 opacity-60" />
             </div>
             <p className={`text-[11px] mt-1 ${mutedText}`}>
-              {engineOnline ? "Offline Engine Ready • App Info" : "Starting local engine..."}
+              {engineOnline ? "Settings • Local Data • About" : "Starting local engine..."}
             </p>
           </button>
         </aside>
@@ -595,12 +609,43 @@ export default function App() {
               )}
             </div>
           ) : showSettings ? (
-            /* Settings View */
-            <div className="max-w-2xl mx-auto">
-              <h2 className="text-2xl font-extrabold tracking-tight">{t.settingsTitle}</h2>
-              <p className={`text-sm mt-1 mb-6 ${mutedText}`}>Configure default save locations, quality presets, and local engine preferences.</p>
+            /* kconverts Tabbed Hub: Settings | Local Data | About | Privacy & Terms | Developer */
+            <div className="max-w-3xl mx-auto">
+              <div className="flex items-center gap-3 mb-5">
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${accent.bg}`}>
+                  <KConvertsLogo className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="text-2xl font-extrabold tracking-tight">kconverts</h2>
+                  <p className={`text-xs ${mutedText}`}>Preferences, Local Data, App Info & Support</p>
+                </div>
+              </div>
 
-              <div className={`rounded-2xl p-6 space-y-6 ${darkMode ? "tool-tile-dark" : "tool-tile-light"}`}>
+              {/* Hub Tabs */}
+              <div className="flex flex-wrap gap-2 mb-6">
+                {[
+                  { id: "settings", label: t.settingsTitle },
+                  { id: "local_data", label: `Local Data (${history.length})` },
+                  { id: "about", label: "About App" },
+                  { id: "privacy", label: "Privacy & Terms" },
+                  { id: "developer", label: "Developer & Donate" },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setHubTab(tab.id)}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold border cursor-pointer transition ${
+                      hubTab === tab.id
+                        ? darkMode ? `${accent.soft}` : `${accent.softLight}`
+                        : darkMode ? "border-white/10 text-zinc-400 hover:text-white" : "border-zinc-200 text-zinc-600 hover:text-zinc-900"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              {hubTab === "settings" && (
+                <div className={`rounded-2xl p-6 space-y-6 ${darkMode ? "tool-tile-dark" : "tool-tile-light"}`}>
                 {/* Accent Color Picker */}
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2.5">
@@ -751,49 +796,95 @@ export default function App() {
                   </button>
                 </div>
               </div>
+              )}
 
-              {/* Local Data, About, Privacy & Terms, Developer & Donate */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5">
-                <div className={`rounded-2xl p-5 ${darkMode ? "tool-tile-dark" : "tool-tile-light"}`}>
-                  <h3 className="text-sm font-bold mb-1.5">Local Data & Storage</h3>
-                  <p className={`text-xs leading-relaxed ${mutedText}`}>
-                    All settings and {history.length} conversion history record(s) are stored locally on your device. Zero cloud sync.
-                  </p>
-                  <button
-                    onClick={() => {
-                      setHistory([]);
-                      setSettings(DEFAULT_SETTINGS);
-                    }}
-                    className={`mt-3 px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
-                      darkMode ? "border-white/15 text-zinc-300 hover:bg-white/10" : "border-zinc-300 text-zinc-700 hover:bg-zinc-100"
-                    }`}
-                  >
-                    Clear All Local Data
-                  </button>
+              {hubTab === "local_data" && (
+                <div className={`rounded-2xl p-6 ${darkMode ? "tool-tile-dark" : "tool-tile-light"}`}>
+                  <div className="flex items-center justify-between mb-4">
+                    <div>
+                      <h3 className="text-sm font-bold">Local Data & Previous Conversions</h3>
+                      <p className={`text-xs mt-0.5 ${mutedText}`}>{history.length} total conversion(s) stored locally on this device.</p>
+                    </div>
+                    {history.length > 0 && (
+                      <button
+                        onClick={() => setHistory([])}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
+                          darkMode ? "border-white/15 text-zinc-300 hover:bg-white/10" : "border-zinc-300 text-zinc-700 hover:bg-zinc-100"
+                        }`}
+                      >
+                        Clear Local Data
+                      </button>
+                    )}
+                  </div>
+                  {history.length === 0 ? (
+                    <p className={`text-xs py-6 text-center ${mutedText}`}>No previous conversions yet.</p>
+                  ) : (
+                    <div className="space-y-2.5 max-h-[50vh] overflow-y-auto pr-1">
+                      {history.map((item) => (
+                        <div
+                          key={item.id}
+                          className={`rounded-xl p-3.5 flex items-center justify-between gap-3 border ${
+                            darkMode ? "bg-white/[0.02] border-white/10" : "bg-zinc-50 border-zinc-200"
+                          }`}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-bold">{item.toolTitle} <span className={`font-normal ${mutedText}`}>• {item.timestamp}</span></p>
+                            <p className={`text-[11px] truncate mt-0.5 ${mutedText}`}>{item.output || item.message}</p>
+                          </div>
+                          {item.output && (
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {item.output.toLowerCase().endsWith(".pdf") && (
+                                <button
+                                  onClick={() => openPreview(item.output)}
+                                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer ${
+                                    darkMode ? "border-white/15 text-zinc-200 hover:bg-white/10" : "border-zinc-300 text-zinc-800 hover:bg-zinc-100"
+                                  }`}
+                                >
+                                  Preview
+                                </button>
+                              )}
+                              <button
+                                onClick={() => openOutput(item.output)}
+                                className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer ${accent.bg}`}
+                              >
+                                Open
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
+              )}
 
-                <div className={`rounded-2xl p-5 ${darkMode ? "tool-tile-dark" : "tool-tile-light"}`}>
-                  <h3 className="text-sm font-bold mb-1.5">About kconverts</h3>
+              {hubTab === "about" && (
+                <div className={`rounded-2xl p-6 ${darkMode ? "tool-tile-dark" : "tool-tile-light"}`}>
+                  <h3 className="text-sm font-bold mb-2">About kconverts</h3>
                   <p className={`text-xs leading-relaxed ${mutedText}`}>
-                    kconverts v0.1.0 — 100% offline document & PDF studio powered by Tauri + local Python engines.
+                    kconverts v0.1.0 is a 100% offline, privacy-first document & PDF studio built with Tauri (Rust + WebView2) and local Python processing engines.
                   </p>
-                  <p className={`text-xs mt-2 ${mutedText}`}>Repository: github.com/suhas-hoskere/kconverts</p>
+                  <p className={`text-xs mt-3 ${mutedText}`}>Repository: https://github.com/suhas-hoskere/kconverts</p>
                 </div>
+              )}
 
-                <div className={`rounded-2xl p-5 ${darkMode ? "tool-tile-dark" : "tool-tile-light"}`}>
-                  <h3 className="text-sm font-bold mb-1.5">Privacy & Terms</h3>
+              {hubTab === "privacy" && (
+                <div className={`rounded-2xl p-6 ${darkMode ? "tool-tile-dark" : "tool-tile-light"}`}>
+                  <h3 className="text-sm font-bold mb-2">Privacy & Terms</h3>
                   <p className={`text-xs leading-relaxed ${mutedText}`}>
-                    Your files never leave your computer. No telemetry, no analytics, no external API calls. Provided as-is under open-source terms.
+                    Zero cloud uploads. Every PDF merge, split, conversion, OCR scan, and encryption runs strictly on your own machine. No telemetry or tracking. Provided as-is under open-source terms.
                   </p>
                 </div>
+              )}
 
-                <div className={`rounded-2xl p-5 ${darkMode ? "tool-tile-dark" : "tool-tile-light"}`}>
-                  <h3 className="text-sm font-bold mb-1.5">Developer & Support</h3>
+              {hubTab === "developer" && (
+                <div className={`rounded-2xl p-6 ${darkMode ? "tool-tile-dark" : "tool-tile-light"}`}>
+                  <h3 className="text-sm font-bold mb-2">Developer & Support</h3>
                   <p className={`text-xs leading-relaxed ${mutedText}`}>
-                    Built by Suhas Hoskere. If kconverts saves you time, consider starring the repo or supporting development on GitHub Sponsors.
+                    Built by Suhas Hoskere. If kconverts helps your workflow, star the repository on GitHub or support ongoing development via GitHub Sponsors.
                   </p>
                 </div>
-              </div>
+              )}
             </div>
           ) : !selectedTool ? (
             /* Dashboard View */
