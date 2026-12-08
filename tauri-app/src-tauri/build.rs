@@ -1,3 +1,4 @@
 fn main() {
-  tauri_build::build()
+    // Re-run build script to embed updated icon.ico
+    tauri_build::build()
 }

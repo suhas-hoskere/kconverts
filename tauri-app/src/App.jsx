@@ -507,7 +507,7 @@ export default function App() {
                       setShowSettings(false);
                       setShowHistory(false);
                     }}
-                    className={`w-full flex items-center ${isCollapsed ? "justify-center px-0" : "justify-between px-3.5"} py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                    className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
                       active
                         ? darkMode
                           ? `${accent.soft} border`
@@ -535,7 +535,7 @@ export default function App() {
                   setSelectedTool(null);
                   setError(null);
                 }}
-                className={`w-full flex items-center ${isCollapsed ? "justify-center px-0" : "justify-between px-3.5"} py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
                   showHistory
                     ? darkMode ? `${accent.soft} border` : `${accent.softLight} border`
                     : darkMode
@@ -591,7 +591,7 @@ export default function App() {
                   : darkMode ? "hover:bg-white/[0.05]" : "hover:bg-zinc-100"
               }`}
             >
-              <div className={`flex items-center ${isCollapsed ? "justify-center" : "justify-between"}`}>
+              <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs font-bold">
                   <KConvertsLogo className="w-4 h-4 shrink-0" />
                   {!isCollapsed && <span>kconverts</span>}
