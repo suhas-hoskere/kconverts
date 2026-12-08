@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import {
   Search, ArrowLeft, Upload, CheckCircle2, AlertCircle, Sun, Moon, Sparkles, Lock,
-  Settings, FolderOpen, FileStack, LayoutGrid, Layers, RefreshCw, Zap, PenTool, Shield,
+  Settings, FolderOpen, FileStack, History, LayoutGrid, Layers, RefreshCw, Zap, PenTool, Shield,
   Combine, Scissors, ArrowUpDown, RotateCw, Crop, Trash2, FileOutput, Grid2x2,
   FileText, FilePlus2, Table, FileSpreadsheet, Presentation, MonitorPlay, Image, Images,
   ScanText, SearchCheck, Minimize2, Wrench, Layers2, Contrast, MoonStar, Archive,
@@ -56,6 +56,15 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTool, setSelectedTool] = useState(null);
   const [showSettings, setShowSettings] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const [history, setHistory] = useState(() => {
+    try {
+      const saved = localStorage.getItem("filehub_history");
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
   const [selectedFiles, setSelectedFiles] = useState([]);
   const [fieldValues, setFieldValues] = useState({});
   const [running, setRunning] = useState(false);
@@ -74,6 +83,14 @@ export default function App() {
       // ignore storage quota errors
     }
   }, [settings]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("filehub_history", JSON.stringify(history));
+    } catch {
+      // ignore
+    }
+  }, [history]);
 
   useEffect(() => {
     const checkHealth = async () => {
@@ -117,6 +134,7 @@ export default function App() {
 
   const openTool = (tool) => {
     setShowSettings(false);
+    setShowHistory(false);
     setSelectedTool(tool);
     setSelectedFiles([]);
     setResult(null);
@@ -175,6 +193,10 @@ export default function App() {
   };
 
   const runTool = async () => {
+    if (!engineOnline) {
+      setError("Local engine is still starting up. Please wait a moment and try again.");
+      return;
+    }
     if (!selectedFiles.length) {
       setError("Please select at least one file first.");
       return;
@@ -205,6 +227,17 @@ export default function App() {
         throw new Error(data.error || "Engine execution failed");
       }
       setResult(data);
+      setHistory((prev) => [
+        {
+          id: Date.now(),
+          toolId: selectedTool.id,
+          toolTitle: selectedTool.title,
+          output: data.output || "",
+          message: data.message,
+          timestamp: new Date().toLocaleString(),
+        },
+        ...prev.slice(0, 99),
+      ]);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -214,13 +247,17 @@ export default function App() {
 
   const openOutput = async (path) => {
     try {
-      await fetch(`${API_BASE}/api/open`, {
+      const res = await fetch(`${API_BASE}/api/open`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ path }),
       });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(data.error || "File not found — it may have been moved or deleted from disk.");
+      }
     } catch {
-      // ignore
+      setError("Could not reach local engine to open file.");
     }
   };
 
@@ -301,6 +338,7 @@ export default function App() {
                       setActiveCategory(cat.id);
                       setSelectedTool(null);
                       setShowSettings(false);
+                      setShowHistory(false);
                     }}
                     className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
                       active
@@ -322,10 +360,33 @@ export default function App() {
               })}
             </nav>
 
-            <div className="mt-5 pt-4 border-t border-white/8">
+            <div className="mt-5 pt-4 border-t border-white/8 space-y-1">
+              <button
+                onClick={() => {
+                  setShowHistory(true);
+                  setShowSettings(false);
+                  setSelectedTool(null);
+                  setError(null);
+                }}
+                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                  showHistory
+                    ? darkMode ? `${accent.soft} border` : `${accent.softLight} border`
+                    : darkMode
+                    ? "text-zinc-400 hover:bg-white/8 hover:text-white border border-transparent"
+                    : "text-zinc-600 hover:bg-zinc-200/70 hover:text-zinc-900 border border-transparent"
+                }`}
+              >
+                <span className="flex items-center gap-2.5">
+                  <History className="w-4 h-4" />
+                  <span>Activity</span>
+                </span>
+                <span className="text-[11px] opacity-70">{history.length}</span>
+              </button>
+
               <button
                 onClick={() => {
                   setShowSettings(true);
+                  setShowHistory(false);
                   setSelectedTool(null);
                 }}
                 className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
@@ -368,7 +429,72 @@ export default function App() {
               </div>
             </div>
           )}
-          {showSettings ? (
+          {showHistory ? (
+            /* Activity History & Stats View */
+            <div className="max-w-3xl mx-auto">
+              <div className="flex items-center justify-between mb-6">
+                <div>
+                  <h2 className="text-2xl font-extrabold tracking-tight">Activity & Conversions</h2>
+                  <p className={`text-sm mt-1 ${mutedText}`}>
+                    Total operations completed: <span className="font-bold">{history.length}</span>
+                  </p>
+                </div>
+                {history.length > 0 && (
+                  <button
+                    onClick={() => setHistory([])}
+                    className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
+                      darkMode ? "border-white/15 text-zinc-300 hover:bg-white/10" : "border-zinc-300 text-zinc-700 hover:bg-zinc-100"
+                    }`}
+                  >
+                    Clear History
+                  </button>
+                )}
+              </div>
+
+              {error && (
+                <div className="mb-4 p-4 rounded-xl bg-red-500/10 border border-red-500/30 flex items-start gap-3">
+                  <AlertCircle className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
+                  <p className="text-xs text-red-500 font-medium">{error}</p>
+                </div>
+              )}
+
+              {history.length === 0 ? (
+                <div className={`rounded-2xl p-10 text-center ${darkMode ? "tool-tile-dark" : "tool-tile-light"}`}>
+                  <History className="w-8 h-8 mx-auto text-zinc-500 mb-2" />
+                  <p className="text-sm font-semibold">No conversions yet</p>
+                  <p className={`text-xs mt-1 ${mutedText}`}>Your processed files and conversion history will appear here.</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {history.map((item) => (
+                    <div
+                      key={item.id}
+                      className={`rounded-xl p-4 flex items-center justify-between gap-4 ${
+                        darkMode ? "tool-tile-dark" : "tool-tile-light"
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-bold">{item.toolTitle}</span>
+                          <span className={`text-[11px] ${mutedText}`}>• {item.timestamp}</span>
+                        </div>
+                        <p className={`text-xs mt-0.5 truncate ${mutedText}`}>{item.output || item.message}</p>
+                      </div>
+                      {item.output && (
+                        <button
+                          onClick={() => openOutput(item.output)}
+                          className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition ${accent.bg}`}
+                        >
+                          <FolderOpen className="w-3.5 h-3.5" />
+                          Open
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : showSettings ? (
             /* Settings View */
             <div className="max-w-2xl mx-auto">
               <h2 className="text-2xl font-extrabold tracking-tight">Settings</h2>
