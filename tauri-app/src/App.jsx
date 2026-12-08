@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import {
   Search, ArrowLeft, Upload, CheckCircle2, AlertCircle, Sun, Moon, Sparkles, Lock,
-  Settings, FolderOpen, FileStack, History, LayoutGrid, Layers, RefreshCw, Zap, PenTool, Shield,
+  Settings, FolderOpen, FileStack, History, Eye, X, ChevronLeft, ChevronRight, LayoutGrid, Layers, RefreshCw, Zap, PenTool, Shield,
   Combine, Scissors, ArrowUpDown, RotateCw, Crop, Trash2, FileOutput, Grid2x2,
   FileText, FilePlus2, Table, FileSpreadsheet, Presentation, MonitorPlay, Image, Images,
   ScanText, SearchCheck, Minimize2, Wrench, Layers2, Contrast, MoonStar, Archive,
@@ -71,6 +71,7 @@ export default function App() {
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const [engineOnline, setEngineOnline] = useState(false);
+  const [previewState, setPreviewState] = useState(null); // { path, pageIndex, totalPages, image, loading }
   const searchRef = useRef(null);
 
   const darkMode = settings.darkMode;
@@ -242,6 +243,43 @@ export default function App() {
       setError(err.message);
     } finally {
       setRunning(false);
+    }
+  };
+
+  const openPreview = async (path, pageIndex = 0) => {
+    if (!path || !path.toLowerCase().endsWith(".pdf")) {
+      setError("Preview is available for PDF files.");
+      return;
+    }
+    setPreviewState({ path, pageIndex, totalPages: 1, image: null, loading: true });
+    try {
+      const [infoRes, prevRes] = await Promise.all([
+        fetch(`${API_BASE}/api/pdf/info`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ path }),
+        }),
+        fetch(`${API_BASE}/api/pdf/preview`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ path, page_index: pageIndex, dpi: 110 }),
+        }),
+      ]);
+      if (!infoRes.ok || !prevRes.ok) {
+        throw new Error("File not found — it may have been moved or deleted.");
+      }
+      const info = await infoRes.json();
+      const prev = await prevRes.json();
+      setPreviewState({
+        path,
+        pageIndex,
+        totalPages: info.pages || 1,
+        image: prev.image,
+        loading: false,
+      });
+    } catch (err) {
+      setPreviewState(null);
+      setError(err.message || "Could not preview PDF.");
     }
   };
 
@@ -475,13 +513,26 @@ export default function App() {
                         <p className={`text-xs mt-0.5 truncate ${mutedText}`}>{item.output || item.message}</p>
                       </div>
                       {item.output && (
-                        <button
-                          onClick={() => openOutput(item.output)}
-                          className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition ${accent.bg}`}
-                        >
-                          <FolderOpen className="w-3.5 h-3.5" />
-                          Open
-                        </button>
+                        <div className="flex items-center gap-2 shrink-0">
+                          {item.output.toLowerCase().endsWith(".pdf") && (
+                            <button
+                              onClick={() => openPreview(item.output)}
+                              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border flex items-center gap-1.5 cursor-pointer transition ${
+                                darkMode ? "border-white/15 text-zinc-200 hover:bg-white/10" : "border-zinc-300 text-zinc-800 hover:bg-zinc-100"
+                              }`}
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              Preview
+                            </button>
+                          )}
+                          <button
+                            onClick={() => openOutput(item.output)}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition ${accent.bg}`}
+                          >
+                            <FolderOpen className="w-3.5 h-3.5" />
+                            Open
+                          </button>
+                        </div>
                       )}
                     </div>
                   ))}
@@ -750,7 +801,24 @@ export default function App() {
                       : `Click to select ${selectedTool.multi ? "files" : "a file"} (${selectedTool.accept.join(", ").toUpperCase()})`}
                   </p>
                   {selectedFiles.length > 0 && (
-                    <p className={`text-xs mt-2 break-all ${mutedText}`}>{selectedFiles.join(" • ")}</p>
+                    <div className="mt-2 flex flex-col items-center gap-2">
+                      <p className={`text-xs break-all ${mutedText}`}>{selectedFiles.join(" • ")}</p>
+                      {selectedFiles[0].toLowerCase().endsWith(".pdf") && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openPreview(selectedFiles[0]);
+                          }}
+                          className={`px-3 py-1 rounded-lg text-xs font-semibold border flex items-center gap-1.5 cursor-pointer transition ${
+                            darkMode ? "border-white/15 text-zinc-200 hover:bg-white/10" : "border-zinc-300 text-zinc-800 hover:bg-zinc-100"
+                          }`}
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          Preview Input PDF
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
 
@@ -811,13 +879,26 @@ export default function App() {
                       </div>
                     </div>
                     {result.output && (
-                      <button
-                        onClick={() => openOutput(result.output)}
-                        className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition ${accent.bg}`}
-                      >
-                        <FolderOpen className="w-3.5 h-3.5" />
-                        Open
-                      </button>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {result.output.toLowerCase().endsWith(".pdf") && (
+                          <button
+                            onClick={() => openPreview(result.output)}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border flex items-center gap-1.5 cursor-pointer transition ${
+                              darkMode ? "border-white/15 text-zinc-200 hover:bg-white/10" : "border-zinc-300 text-zinc-800 hover:bg-zinc-100"
+                            }`}
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            Preview
+                          </button>
+                        )}
+                        <button
+                          onClick={() => openOutput(result.output)}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition ${accent.bg}`}
+                        >
+                          <FolderOpen className="w-3.5 h-3.5" />
+                          Open
+                        </button>
+                      </div>
                     )}
                   </div>
                 )}
@@ -832,6 +913,59 @@ export default function App() {
           )}
         </main>
       </div>
+
+      {/* PDF Preview Modal */}
+      {previewState && (
+        <div
+          onClick={() => setPreviewState(null)}
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-6"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`max-w-3xl w-full max-h-[90vh] rounded-2xl border flex flex-col overflow-hidden ${
+              darkMode ? "bg-zinc-900 border-white/15 text-white" : "bg-white border-zinc-200 text-zinc-900"
+            }`}
+          >
+            <div className="px-5 py-3.5 border-b border-white/10 flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-xs font-bold truncate">{previewState.path.split(/[/\\]/).pop()}</p>
+                <p className={`text-[11px] ${mutedText}`}>
+                  Page {previewState.pageIndex + 1} of {previewState.totalPages}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  disabled={previewState.pageIndex <= 0 || previewState.loading}
+                  onClick={() => openPreview(previewState.path, previewState.pageIndex - 1)}
+                  className="p-1.5 rounded-lg border border-white/15 disabled:opacity-30 cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  disabled={previewState.pageIndex >= previewState.totalPages - 1 || previewState.loading}
+                  onClick={() => openPreview(previewState.path, previewState.pageIndex + 1)}
+                  className="p-1.5 rounded-lg border border-white/15 disabled:opacity-30 cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => setPreviewState(null)}
+                  className="p-1.5 rounded-lg border border-white/15 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 overflow-auto p-6 flex items-center justify-center bg-black/20">
+              {previewState.loading ? (
+                <p className={`text-xs ${mutedText}`}>Rendering page preview...</p>
+              ) : (
+                <img src={previewState.image} alt="PDF Page Preview" className="max-h-[70vh] rounded-lg shadow-xl" />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
