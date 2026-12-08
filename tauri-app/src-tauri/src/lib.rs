@@ -8,19 +8,24 @@ use std::os::windows::process::CommandExt;
 struct PythonEngine(Mutex<Option<Child>>);
 
 fn spawn_python_engine() -> Option<Child> {
-    let candidates = [
-        "../src/api/server.py",
-        "src/api/server.py",
-        "../../src/api/server.py",
-    ];
-    let script = candidates
-        .iter()
-        .find(|p| std::path::Path::new(p).exists())
-        .copied()
-        .unwrap_or("../src/api/server.py");
+    let mut script_path: Option<std::path::PathBuf> = None;
+
+    if let Ok(exe) = std::env::current_exe() {
+        let mut dir = exe.parent();
+        while let Some(d) = dir {
+            let candidate = d.join("src").join("api").join("server.py");
+            if candidate.exists() {
+                script_path = Some(candidate);
+                break;
+            }
+            dir = d.parent();
+        }
+    }
+
+    let script = script_path.unwrap_or_else(|| std::path::PathBuf::from("src/api/server.py"));
 
     let mut cmd = Command::new("python");
-    cmd.arg(script);
+    cmd.arg(&script);
     #[cfg(target_os = "windows")]
     cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
 

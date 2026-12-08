@@ -57,7 +57,12 @@ def execute_tool(tool_id: str, params: Dict[str, Any]) -> Dict[str, Any]:
 
     if tool_id == "organize":
         out = output_path or _default_output_path(primary, "organized", ".pdf")
-        page_ops = [(int(p[0]), int(p[1])) for p in params.get("page_ops", [])]
+        raw_ops = params.get("page_ops", [])
+        if raw_ops:
+            page_ops = [(int(p[0]), int(p[1])) for p in raw_ops]
+        else:
+            pages_str = str(params.get("pages", "1"))
+            page_ops = [(int(x.strip()) - 1, 0) for x in pages_str.split(",") if x.strip().isdigit()]
         organize_pages(primary, out, page_ops)
         return {"output": out, "message": f"Organized PDF saved to {os.path.basename(out)}"}
 
@@ -200,9 +205,20 @@ def execute_tool(tool_id: str, params: Dict[str, Any]) -> Dict[str, Any]:
     if tool_id == "sign":
         out = output_path or _default_output_path(primary, "signed", ".pdf")
         sig_b64 = params.get("signature_base64", "")
-        if "," in sig_b64:
-            sig_b64 = sig_b64.split(",", 1)[1]
-        sig_bytes = base64.b64decode(sig_b64)
+        if sig_b64:
+            if "," in sig_b64:
+                sig_b64 = sig_b64.split(",", 1)[1]
+            sig_bytes = base64.b64decode(sig_b64)
+        else:
+            import io
+            from PIL import Image, ImageDraw
+            im = Image.new("RGBA", (220, 60), (255, 255, 255, 0))
+            draw = ImageDraw.Draw(im)
+            draw.text((10, 15), "Approved & Signed", fill=(20, 20, 120, 255))
+            draw.line([(10, 42), (200, 42)], fill=(20, 20, 120, 255), width=2)
+            buf = io.BytesIO()
+            im.save(buf, format="PNG")
+            sig_bytes = buf.getvalue()
         rect = tuple(float(x) for x in params.get("rect", [100, 600, 260, 660]))
         sign_pdf(primary, out, sig_bytes, page_index=int(params.get("page_index", 0)), rect_coords=rect, date_stamp=params.get("date_stamp"))
         return {"output": out, "message": f"Signed PDF saved to {os.path.basename(out)}"}
