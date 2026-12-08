@@ -8,24 +8,33 @@ use std::os::windows::process::CommandExt;
 struct PythonEngine(Mutex<Option<Child>>);
 
 fn spawn_python_engine() -> Option<Child> {
-    let mut script_path: Option<std::path::PathBuf> = None;
-
     if let Ok(exe) = std::env::current_exe() {
+        if let Some(exe_dir) = exe.parent() {
+            let bundled_engine = exe_dir.join("kconverts-engine.exe");
+            if bundled_engine.exists() {
+                let mut cmd = Command::new(&bundled_engine);
+                #[cfg(target_os = "windows")]
+                cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
+                return cmd.spawn().ok();
+            }
+        }
+
         let mut dir = exe.parent();
         while let Some(d) = dir {
             let candidate = d.join("src").join("api").join("server.py");
             if candidate.exists() {
-                script_path = Some(candidate);
-                break;
+                let mut cmd = Command::new("python");
+                cmd.arg(&candidate);
+                #[cfg(target_os = "windows")]
+                cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
+                return cmd.spawn().ok();
             }
             dir = d.parent();
         }
     }
 
-    let script = script_path.unwrap_or_else(|| std::path::PathBuf::from("src/api/server.py"));
-
     let mut cmd = Command::new("python");
-    cmd.arg(&script);
+    cmd.arg("src/api/server.py");
     #[cfg(target_os = "windows")]
     cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
 

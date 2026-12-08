@@ -1,7 +1,7 @@
 GNU AFFERO GENERAL PUBLIC LICENSE
 Version 3, 19 November 2007
 
-Copyright (C) 2026 FileHub PDF Studio Contributors
+Copyright (C) 2026 Suhas Hoskere (https://suhas.is-a.dev)
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU Affero General Public License as published by
@@ -10,28 +10,8 @@ the Free Software Foundation, either version 3 of the License, or
 
 This program is distributed in the hope that it will be useful,
 but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 GNU Affero General Public License for more details.
 
 You should have received a copy of the GNU Affero General Public License
-along with this program. If not, see <https://www.gnu.org/licenses/>.
-
-----------------------------------------------------------------------
-Third-Party Software Acknowledgements & Licenses:
-
-1. PyMuPDF / MuPDF
-   Copyright (C) Artifex Software, Inc.
-   Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0).
-   https://github.com/pymupdf/PyMuPDF
-
-2. PyQt6
-   Copyright (C) Riverbank Computing Limited.
-   Licensed under the GNU General Public License v3.0 (GPL-3.0).
-
-3. pdf2docx
-   Copyright (C) dothinking.
-   Licensed under the GNU General Public License v3.0 (GPL-3.0).
-
-4. PDF-Lib
-   Copyright (C) Andrew Dillon.
-   Licensed under the MIT License.
+along with this program.  If not, see <https://www.gnu.org/licenses/>.

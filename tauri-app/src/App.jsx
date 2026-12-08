@@ -120,6 +120,22 @@ export default function App() {
   const [showHistory, setShowHistory] = useState(false);
   const [openTabs, setOpenTabs] = useState([]); // [{ id, path, name, kind, pageIndex, totalPages, data, loading }]
   const [activeTabId, setActiveTabId] = useState(null);
+  const [showReviewBanner, setShowReviewBanner] = useState(() => {
+    try {
+      const dismissed = localStorage.getItem("kconverts_review_dismissed");
+      if (dismissed) return false;
+      let firstRun = localStorage.getItem("kconverts_first_run");
+      if (!firstRun) {
+        firstRun = String(Date.now());
+        localStorage.setItem("kconverts_first_run", firstRun);
+        return false;
+      }
+      const daysUsed = (Date.now() - Number(firstRun)) / (1000 * 60 * 60 * 24);
+      return daysUsed >= 5;
+    } catch {
+      return false;
+    }
+  });
   const [history, setHistory] = useState(() => {
     try {
       const saved = localStorage.getItem("filehub_history");
@@ -947,17 +963,68 @@ export default function App() {
               )}
 
               {hubTab === "developer" && (
-                <div className={`rounded-2xl p-6 ${darkMode ? "tool-tile-dark" : "tool-tile-light"}`}>
-                  <h3 className="text-sm font-bold mb-2">Developer & Support</h3>
+                <div className={`rounded-2xl p-6 space-y-3 ${darkMode ? "tool-tile-dark" : "tool-tile-light"}`}>
+                  <h3 className="text-sm font-bold">Developer & Support</h3>
                   <p className={`text-xs leading-relaxed ${mutedText}`}>
-                    Built by Suhas Hoskere. If kconverts helps your workflow, star the repository on GitHub or support ongoing development via GitHub Sponsors.
+                    Built by Suhas Hoskere. Visit my portfolio or support kconverts on GitHub.
                   </p>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <a
+                      href="https://suhas.is-a.dev"
+                      target="_blank"
+                      rel="noreferrer"
+                      className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${accent.bg}`}
+                    >
+                      Visit suhas.is-a.dev
+                    </a>
+                    <a
+                      href="https://github.com/suhas-hoskere/kconverts"
+                      target="_blank"
+                      rel="noreferrer"
+                      className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
+                        darkMode ? "border-white/15 text-zinc-200 hover:bg-white/10" : "border-zinc-300 text-zinc-800 hover:bg-zinc-100"
+                      }`}
+                    >
+                      GitHub Repo
+                    </a>
+                  </div>
                 </div>
               )}
             </div>
           ) : !selectedTool ? (
             /* Dashboard View */
             <div className="max-w-7xl mx-auto">
+              {showReviewBanner && (
+                <div className={`mb-5 p-4 rounded-2xl border flex items-center justify-between gap-4 ${
+                  darkMode ? `${accent.soft}` : `${accent.softLight}`
+                }`}>
+                  <div className="text-xs">
+                    <p className="font-bold">Enjoying kconverts?</p>
+                    <p className="opacity-85 mt-0.5">You've been using kconverts for 5+ days. A quick review on the Microsoft Store helps a lot!</p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <a
+                      href="ms-windows-store://review/?ProductId=kconverts"
+                      onClick={() => {
+                        localStorage.setItem("kconverts_review_dismissed", "1");
+                        setShowReviewBanner(false);
+                      }}
+                      className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${accent.bg}`}
+                    >
+                      Review on Store
+                    </a>
+                    <button
+                      onClick={() => {
+                        localStorage.setItem("kconverts_review_dismissed", "1");
+                        setShowReviewBanner(false);
+                      }}
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-current/20 cursor-pointer"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                </div>
+              )}
               <p className="text-[11px] font-bold tracking-widest text-zinc-500 mb-1">LOCAL PDF WORKSUITE</p>
               <h2 className="text-2xl font-extrabold tracking-tight">{t.heroTitle}</h2>
               <p className={`text-sm mt-1 ${mutedText}`}>{t.heroSub}</p>
