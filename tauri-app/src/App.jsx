@@ -556,7 +556,7 @@ export default function App() {
             darkMode ? "bg-white/[0.03] border-white/10" : "bg-white border-zinc-200"
           }`}>
             {kconvertsMenuOpen && !isCollapsed && (
-              <div className={`absolute bottom-14 left-0 right-0 rounded-2xl border p-1.5 shadow-2xl space-y-0.5 z-30 ${
+              <div className={`absolute bottom-14 left-0 w-[216px] rounded-2xl border p-1.5 shadow-2xl space-y-0.5 z-30 whitespace-nowrap overflow-hidden ${
                 darkMode ? "bg-zinc-900 border-white/15" : "bg-white border-zinc-200"
               }`}>
                 {[
