@@ -32,6 +32,9 @@ ENV/
 htmlcov/
 *.log
 audit/live_engine_verification/outputs/
+tauri-app/node_modules/
+tauri-app/dist/
+tauri-app/src-tauri/target/
 
 # IDE & OS
 .vscode/

@@ -445,15 +445,46 @@ def find_and_replace_text(
             page = doc[idx]
             quads = page.search_for(find_text)
             if quads:
+                text_dict = page.get_text("dict")
+                spans = [
+                    s
+                    for b in text_dict.get("blocks", []) if b.get("type") == 0
+                    for l in b.get("lines", [])
+                    for s in l.get("spans", [])
+                ]
                 for rect in quads:
                     total_replacements += 1
+                    fontname = "helv"
+                    fontsize = max(9.0, rect.height * 0.8)
+                    text_color = (0.0, 0.0, 0.0)
+
+                    for s in spans:
+                        if pymupdf.Rect(s["bbox"]).intersects(rect):
+                            fontsize = max(6.0, float(s.get("size", fontsize)))
+                            c_int = int(s.get("color", 0))
+                            text_color = (
+                                ((c_int >> 16) & 255) / 255.0,
+                                ((c_int >> 8) & 255) / 255.0,
+                                (c_int & 255) / 255.0,
+                            )
+                            flags = int(s.get("flags", 0))
+                            is_bold = bool(flags & 16) or ("bold" in s.get("font", "").lower())
+                            is_italic = bool(flags & 2) or ("italic" in s.get("font", "").lower())
+                            if is_bold and is_italic:
+                                fontname = "hebi"
+                            elif is_bold:
+                                fontname = "hebo"
+                            elif is_italic:
+                                fontname = "heit"
+                            break
+
                     page.add_redact_annot(
                         rect,
                         text=replace_text,
-                        fontname="helv",
-                        fontsize=max(9.0, rect.height * 0.8),
+                        fontname=fontname,
+                        fontsize=fontsize,
                         fill=(1.0, 1.0, 1.0),
-                        text_color=(0.0, 0.0, 0.0)
+                        text_color=text_color,
                     )
                 page.apply_redactions(images=0)
 

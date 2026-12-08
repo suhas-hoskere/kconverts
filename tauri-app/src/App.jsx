@@ -1,0 +1,640 @@
+import React, { useState, useEffect, useMemo, useRef } from "react";
+import { open } from "@tauri-apps/plugin-dialog";
+import {
+  Search, ArrowLeft, Upload, CheckCircle2, AlertCircle, Sun, Moon, Sparkles, Lock,
+  Settings, FolderOpen, FileStack, LayoutGrid, Layers, RefreshCw, Zap, PenTool, Shield,
+  Combine, Scissors, ArrowUpDown, RotateCw, Crop, Trash2, FileOutput, Grid2x2,
+  FileText, FilePlus2, Table, FileSpreadsheet, Presentation, MonitorPlay, Image, Images,
+  ScanText, SearchCheck, Minimize2, Wrench, Layers2, Contrast, MoonStar, Archive,
+  SquarePen, Signature, Droplets, Hash, Tags, GitCompareArrows, Unlock
+} from "lucide-react";
+import { CATEGORIES, TOOLS } from "./toolsRegistry";
+
+const API_BASE = "http://127.0.0.1:8765";
+
+const ICON_MAP = {
+  LayoutGrid, Layers, RefreshCw, Zap, PenTool, Shield,
+  Combine, Scissors, ArrowUpDown, RotateCw, Crop, Trash2, FileOutput, Grid2x2,
+  FileText, FilePlus2, Table, FileSpreadsheet, Presentation, MonitorPlay, Image, Images,
+  ScanText, SearchCheck, Minimize2, Wrench, Layers2, Contrast, MoonStar, Archive,
+  SquarePen, Signature, Droplets, Hash, Tags, GitCompareArrows, Lock, Unlock
+};
+
+function ToolIcon({ name, className = "w-5 h-5" }) {
+  const Icon = ICON_MAP[name] || FileText;
+  return <Icon className={className} strokeWidth={1.85} />;
+}
+
+const ACCENT_THEMES = {
+  indigo: { label: "Indigo", swatch: "#6366f1", bg: "bg-indigo-600 hover:bg-indigo-500 text-white", soft: "bg-indigo-500/15 text-indigo-400 border-indigo-500/30", softLight: "bg-indigo-50 text-indigo-700 border-indigo-200", ring: "focus:border-indigo-500" },
+  emerald: { label: "Emerald", swatch: "#10b981", bg: "bg-emerald-600 hover:bg-emerald-500 text-white", soft: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30", softLight: "bg-emerald-50 text-emerald-700 border-emerald-200", ring: "focus:border-emerald-500" },
+  rose: { label: "Rose", swatch: "#f43f5e", bg: "bg-rose-600 hover:bg-rose-500 text-white", soft: "bg-rose-500/15 text-rose-400 border-rose-500/30", softLight: "bg-rose-50 text-rose-700 border-rose-200", ring: "focus:border-rose-500" },
+  amber: { label: "Amber", swatch: "#f59e0b", bg: "bg-amber-500 hover:bg-amber-400 text-black", soft: "bg-amber-500/15 text-amber-400 border-amber-500/30", softLight: "bg-amber-50 text-amber-700 border-amber-200", ring: "focus:border-amber-500" },
+  cyan: { label: "Cyan", swatch: "#06b6d4", bg: "bg-cyan-600 hover:bg-cyan-500 text-white", soft: "bg-cyan-500/15 text-cyan-400 border-cyan-500/30", softLight: "bg-cyan-50 text-cyan-700 border-cyan-200", ring: "focus:border-cyan-500" },
+};
+
+const DEFAULT_SETTINGS = {
+  outputMode: "same", // "same" | "custom"
+  customOutputDir: "",
+  defaultDpi: 150,
+  defaultCompression: "recommended",
+  darkMode: true,
+  accentColor: "indigo",
+};
+
+export default function App() {
+  const [settings, setSettings] = useState(() => {
+    try {
+      const saved = localStorage.getItem("filehub_settings");
+      return saved ? { ...DEFAULT_SETTINGS, ...JSON.parse(saved) } : DEFAULT_SETTINGS;
+    } catch {
+      return DEFAULT_SETTINGS;
+    }
+  });
+
+  const [activeCategory, setActiveCategory] = useState("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedTool, setSelectedTool] = useState(null);
+  const [showSettings, setShowSettings] = useState(false);
+  const [selectedFiles, setSelectedFiles] = useState([]);
+  const [fieldValues, setFieldValues] = useState({});
+  const [running, setRunning] = useState(false);
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState(null);
+  const [engineOnline, setEngineOnline] = useState(false);
+  const searchRef = useRef(null);
+
+  const darkMode = settings.darkMode;
+  const accent = ACCENT_THEMES[settings.accentColor] || ACCENT_THEMES.indigo;
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("filehub_settings", JSON.stringify(settings));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [settings]);
+
+  useEffect(() => {
+    const checkHealth = async () => {
+      try {
+        const res = await fetch(`${API_BASE}/api/health`);
+        if (res.ok) setEngineOnline(true);
+      } catch {
+        setEngineOnline(false);
+      }
+    };
+    checkHealth();
+    const timer = setInterval(checkHealth, 3000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === "k" || e.key.toLowerCase() === "f")) {
+        e.preventDefault();
+        setSelectedTool(null);
+        setShowSettings(false);
+        setTimeout(() => searchRef.current?.focus(), 20);
+      } else if (e.key === "Escape") {
+        if (showSettings) setShowSettings(false);
+        else if (selectedTool) setSelectedTool(null);
+        else setSearchQuery("");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedTool, showSettings]);
+
+  const filteredTools = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return TOOLS.filter((t) => {
+      const catOk = activeCategory === "all" || t.category === activeCategory;
+      const qOk = !q || t.title.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q) || t.category.toLowerCase().includes(q);
+      return catOk && qOk;
+    });
+  }, [activeCategory, searchQuery]);
+
+  const openTool = (tool) => {
+    setShowSettings(false);
+    setSelectedTool(tool);
+    setSelectedFiles([]);
+    setResult(null);
+    setError(null);
+    const defaults = {};
+    tool.fields.forEach((f) => {
+      if (f.name === "dpi") defaults[f.name] = settings.defaultDpi;
+      else if (f.name === "level") defaults[f.name] = settings.defaultCompression;
+      else defaults[f.name] = f.default;
+    });
+    setFieldValues(defaults);
+  };
+
+  const pickFiles = async () => {
+    try {
+      const picked = await open({
+        multiple: selectedTool.multi,
+        filters: [{ name: "Documents", extensions: selectedTool.accept }],
+      });
+      if (picked) {
+        setSelectedFiles(Array.isArray(picked) ? picked : [picked]);
+        setError(null);
+        setResult(null);
+      }
+    } catch (err) {
+      setError(`File dialog error: ${err.message}`);
+    }
+  };
+
+  const pickOutputFolder = async () => {
+    try {
+      const folder = await open({ directory: true, multiple: false });
+      if (folder && typeof folder === "string") {
+        setSettings((s) => ({ ...s, outputMode: "custom", customOutputDir: folder }));
+      }
+    } catch (err) {
+      setError(`Folder dialog error: ${err.message}`);
+    }
+  };
+
+  const buildCustomOutputPath = (toolId, inputFile) => {
+    if (settings.outputMode !== "custom" || !settings.customOutputDir) return "";
+    const baseName = inputFile.split(/[/\\]/).pop().replace(/\.[^.]+$/, "");
+    const dir = settings.customOutputDir.replace(/[/\\]+$/, "");
+    const extMap = {
+      pdf_to_word: ".docx",
+      pdf_to_excel: ".xlsx",
+      pdf_to_pptx: ".pptx",
+      ocr: ".txt",
+      compare: ".txt",
+      split: "",
+      pdf_to_images: "",
+    };
+    const ext = extMap[toolId] !== undefined ? extMap[toolId] : ".pdf";
+    return `${dir}/${baseName}_${toolId}${ext}`;
+  };
+
+  const runTool = async () => {
+    if (!selectedFiles.length) {
+      setError("Please select at least one file first.");
+      return;
+    }
+    setRunning(true);
+    setError(null);
+    setResult(null);
+
+    try {
+      const payload = { files: selectedFiles, ...fieldValues };
+      const customOut = buildCustomOutputPath(selectedTool.id, selectedFiles[0]);
+      if (customOut) payload.output_path = customOut;
+
+      if (selectedTool.id === "metadata") {
+        payload.metadata = {
+          title: fieldValues.title || "",
+          author: fieldValues.author || "",
+          subject: fieldValues.subject || "",
+        };
+      }
+      const res = await fetch(`${API_BASE}/api/run/${selectedTool.id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || "Engine execution failed");
+      }
+      setResult(data);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  const bgClass = darkMode ? "bg-zinc-950 text-zinc-100" : "bg-slate-50 text-zinc-900";
+  const headerClass = darkMode ? "bg-zinc-950/90 border-white/8" : "bg-white/95 border-zinc-200 text-zinc-900";
+  const sidebarClass = darkMode ? "bg-zinc-950/60 border-white/8" : "bg-white/90 border-zinc-200 text-zinc-900";
+  const mutedText = darkMode ? "text-zinc-400" : "text-zinc-600";
+
+  return (
+    <div className={`flex flex-col h-screen w-screen select-none ${bgClass}`}>
+      {/* Header */}
+      <header className={`h-16 px-6 border-b flex items-center justify-between backdrop-blur-xl ${headerClass}`}>
+        <div
+          className="flex items-center gap-3 cursor-pointer"
+          onClick={() => {
+            setSelectedTool(null);
+            setShowSettings(false);
+          }}
+        >
+          <div className={`w-9 h-9 rounded-xl flex items-center justify-center border ${accent.bg} border-transparent`}>
+            <FileStack className="w-5 h-5" strokeWidth={2} />
+          </div>
+          <div>
+            <h1 className="text-base font-extrabold tracking-tight leading-tight">FileHub PDF Studio</h1>
+            <p className={`text-[11px] font-medium ${mutedText}`}>100% Offline • Zero Cloud Uploads • Private</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          <div className="relative">
+            <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              ref={searchRef}
+              type="text"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                if (selectedTool) setSelectedTool(null);
+                if (showSettings) setShowSettings(false);
+              }}
+              placeholder="Search all 32 tools (Ctrl+K)..."
+              className={`w-80 pl-10 pr-4 py-2 text-xs rounded-full border outline-none transition ${
+                darkMode
+                  ? "bg-white/5 border-white/15 text-white placeholder:text-zinc-500 focus:border-white/40 focus:bg-white/10"
+                  : "bg-white border-zinc-300 text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-500"
+              }`}
+            />
+          </div>
+
+          <button
+            onClick={() => setSettings((s) => ({ ...s, darkMode: !s.darkMode }))}
+            className={`px-3.5 py-2 rounded-full text-xs font-semibold border flex items-center gap-1.5 transition cursor-pointer ${
+              darkMode
+                ? "bg-white/5 border-white/15 hover:bg-white/10 text-zinc-200"
+                : "bg-white border-zinc-300 hover:bg-zinc-100 text-zinc-800"
+            }`}
+          >
+            {darkMode ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+            {darkMode ? "Light" : "Dark"}
+          </button>
+        </div>
+      </header>
+
+      {/* Body */}
+      <div className="flex flex-1 overflow-hidden">
+        {/* Left Glass Sidebar */}
+        <aside className={`w-60 border-r p-4 flex flex-col justify-between backdrop-blur-xl ${sidebarClass}`}>
+          <div>
+            <p className="text-[11px] font-bold tracking-widest text-zinc-500 px-3 mb-2">CATEGORIES</p>
+            <nav className="space-y-1">
+              {CATEGORIES.map((cat) => {
+                const count = cat.id === "all" ? TOOLS.length : TOOLS.filter((t) => t.category === cat.id).length;
+                const active = activeCategory === cat.id && !selectedTool && !showSettings;
+                return (
+                  <button
+                    key={cat.id}
+                    onClick={() => {
+                      setActiveCategory(cat.id);
+                      setSelectedTool(null);
+                      setShowSettings(false);
+                    }}
+                    className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                      active
+                        ? darkMode
+                          ? `${accent.soft} border`
+                          : `${accent.softLight} border`
+                        : darkMode
+                        ? "text-zinc-400 hover:bg-white/8 hover:text-white border border-transparent"
+                        : "text-zinc-600 hover:bg-zinc-200/70 hover:text-zinc-900 border border-transparent"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <ToolIcon name={cat.icon} className="w-4 h-4" />
+                      <span>{cat.label}</span>
+                    </span>
+                    <span className="text-[11px] opacity-70">{count}</span>
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="mt-5 pt-4 border-t border-white/8">
+              <button
+                onClick={() => {
+                  setShowSettings(true);
+                  setSelectedTool(null);
+                }}
+                className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                  showSettings
+                    ? darkMode
+                      ? "bg-white/15 text-white border border-white/20"
+                      : "bg-zinc-900 text-white"
+                    : darkMode
+                    ? "text-zinc-400 hover:bg-white/8 hover:text-white border border-transparent"
+                    : "text-zinc-600 hover:bg-zinc-200/70 hover:text-zinc-900 border border-transparent"
+                }`}
+              >
+                <Settings className="w-4 h-4" />
+                <span>Settings</span>
+              </button>
+            </div>
+          </div>
+
+          <div className={`p-3 rounded-xl border ${darkMode ? "bg-white/[0.03] border-white/10" : "bg-white border-zinc-200"}`}>
+            <div className="flex items-center gap-1.5 text-xs font-bold">
+              <Lock className="w-3.5 h-3.5 text-emerald-500" />
+              <span>100% Offline & Private</span>
+            </div>
+            <p className={`text-[11px] mt-1 ${mutedText}`}>
+              {engineOnline ? "Local Python Engine Ready" : "Starting local engine..."}
+            </p>
+          </div>
+        </aside>
+
+        {/* Main Content */}
+        <main className="flex-1 overflow-y-auto smooth-scroll p-8">
+          {showSettings ? (
+            /* Settings View */
+            <div className="max-w-2xl mx-auto">
+              <h2 className="text-2xl font-extrabold tracking-tight">Settings</h2>
+              <p className={`text-sm mt-1 mb-6 ${mutedText}`}>Configure default save locations, quality presets, and local engine preferences.</p>
+
+              <div className={`rounded-2xl p-6 space-y-6 ${darkMode ? "tool-tile-dark" : "tool-tile-light"}`}>
+                {/* Accent Color Picker */}
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2.5">
+                    Accent Color
+                  </label>
+                  <div className="flex flex-wrap gap-2.5">
+                    {Object.entries(ACCENT_THEMES).map(([key, theme]) => {
+                      const selected = settings.accentColor === key;
+                      return (
+                        <button
+                          key={key}
+                          onClick={() => setSettings((s) => ({ ...s, accentColor: key }))}
+                          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border cursor-pointer transition ${
+                            selected
+                              ? darkMode ? "border-white bg-white/10 text-white" : "border-zinc-900 bg-zinc-100 text-zinc-900"
+                              : darkMode ? "border-white/10 text-zinc-400 hover:border-white/25" : "border-zinc-200 text-zinc-600 hover:border-zinc-400"
+                          }`}
+                        >
+                          <span className="w-3.5 h-3.5 rounded-full" style={{ backgroundColor: theme.swatch }} />
+                          <span>{theme.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Output Location */}
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2">
+                    Default Output / Downloads Location
+                  </label>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => setSettings((s) => ({ ...s, outputMode: "same" }))}
+                      className={`px-4 py-2 rounded-xl text-xs font-semibold border cursor-pointer transition ${
+                        settings.outputMode === "same"
+                          ? darkMode ? "bg-white text-black border-white" : "bg-zinc-900 text-white border-zinc-900"
+                          : darkMode ? "bg-white/5 border-white/15 text-zinc-300" : "bg-zinc-100 border-zinc-300 text-zinc-700"
+                      }`}
+                    >
+                      Same folder as input file
+                    </button>
+                    <button
+                      onClick={pickOutputFolder}
+                      className={`px-4 py-2 rounded-xl text-xs font-semibold border flex items-center gap-2 cursor-pointer transition ${
+                        settings.outputMode === "custom"
+                          ? darkMode ? "bg-white text-black border-white" : "bg-zinc-900 text-white border-zinc-900"
+                          : darkMode ? "bg-white/5 border-white/15 text-zinc-300" : "bg-zinc-100 border-zinc-300 text-zinc-700"
+                      }`}
+                    >
+                      <FolderOpen className="w-3.5 h-3.5" />
+                      Choose Custom Folder
+                    </button>
+                  </div>
+                  {settings.outputMode === "custom" && settings.customOutputDir && (
+                    <p className={`text-xs mt-2 break-all ${mutedText}`}>Saving to: {settings.customOutputDir}</p>
+                  )}
+                </div>
+
+                {/* Default DPI */}
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2">
+                    Default Render DPI (Images, Grayscale, Invert, PPTX)
+                  </label>
+                  <select
+                    value={settings.defaultDpi}
+                    onChange={(e) => setSettings((s) => ({ ...s, defaultDpi: Number(e.target.value) }))}
+                    className={`w-full px-3.5 py-2.5 rounded-xl text-xs border outline-none ${
+                      darkMode ? "bg-zinc-900 border-white/15 text-white" : "bg-white border-zinc-300 text-zinc-900"
+                    }`}
+                  >
+                    <option value={72}>72 DPI (Fast / Web)</option>
+                    <option value={150}>150 DPI (Balanced — Recommended)</option>
+                    <option value={300}>300 DPI (Print Quality)</option>
+                  </select>
+                </div>
+
+                {/* Default Compression */}
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2">
+                    Default Compression Level
+                  </label>
+                  <select
+                    value={settings.defaultCompression}
+                    onChange={(e) => setSettings((s) => ({ ...s, defaultCompression: e.target.value }))}
+                    className={`w-full px-3.5 py-2.5 rounded-xl text-xs border outline-none ${
+                      darkMode ? "bg-zinc-900 border-white/15 text-white" : "bg-white border-zinc-300 text-zinc-900"
+                    }`}
+                  >
+                    <option value="recommended">Recommended (Best quality/size)</option>
+                    <option value="extreme">Extreme (Smallest file)</option>
+                    <option value="low">Low (Lossless stream cleanup)</option>
+                  </select>
+                </div>
+
+                {/* Reset */}
+                <div className="pt-2 border-t border-white/10 flex justify-end items-center">
+                  <button
+                    onClick={() => setSettings(DEFAULT_SETTINGS)}
+                    className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
+                      darkMode ? "border-white/15 text-zinc-300 hover:bg-white/10" : "border-zinc-300 text-zinc-700 hover:bg-zinc-100"
+                    }`}
+                  >
+                    Reset Defaults
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : !selectedTool ? (
+            /* Dashboard View */
+            <div className="max-w-7xl mx-auto">
+              <p className="text-[11px] font-bold tracking-widest text-zinc-500 mb-1">LOCAL PDF WORKSUITE</p>
+              <h2 className="text-2xl font-extrabold tracking-tight">Every tool you need to work with files in one place</h2>
+              <p className={`text-sm mt-1 ${mutedText}`}>Select a tool below to process, convert, or edit your documents completely offline.</p>
+
+              {/* Popular Quick Pills */}
+              <div className="flex flex-wrap items-center gap-2 mt-4 mb-7">
+                <span className={`text-xs font-semibold flex items-center gap-1 ${mutedText}`}>
+                  <Sparkles className="w-3.5 h-3.5" /> Popular:
+                </span>
+                {["merge", "compress", "pdf_to_word", "edit_pdf", "protect"].map((id) => {
+                  const t = TOOLS.find((x) => x.id === id);
+                  return (
+                    <button
+                      key={id}
+                      onClick={() => openTool(t)}
+                      className={`px-3.5 py-1 rounded-full text-xs font-semibold border transition cursor-pointer ${
+                        darkMode
+                          ? "bg-white/5 border-white/15 text-zinc-300 hover:bg-white/15 hover:text-white"
+                          : "bg-white border-zinc-300 text-zinc-700 hover:bg-zinc-100"
+                      }`}
+                    >
+                      {t.title}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* 3-column Bento Tool Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+                {filteredTools.map((tool) => (
+                  <div
+                    key={tool.id}
+                    onClick={() => openTool(tool)}
+                    className={`group rounded-xl p-4 cursor-pointer flex items-center gap-3.5 ${
+                      darkMode ? "tool-tile-dark" : "tool-tile-light"
+                    }`}
+                  >
+                    <div className={`w-11 h-11 rounded-xl shrink-0 flex items-center justify-center border ${
+                      darkMode ? accent.soft : accent.softLight
+                    }`}>
+                      <ToolIcon name={tool.icon} className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <h3 className={`text-sm font-semibold truncate ${darkMode ? "text-zinc-100" : "text-zinc-900"}`}>{tool.title}</h3>
+                        <span className={`text-[10px] font-medium px-2 py-0.5 rounded-md ${
+                          darkMode ? "bg-white/[0.06] text-zinc-400" : "bg-zinc-100 text-zinc-600"
+                        }`}>
+                          {tool.category}
+                        </span>
+                      </div>
+                      <p className={`text-xs mt-0.5 truncate ${mutedText}`}>{tool.desc}</p>
+                    </div>
+                    <span className={`text-sm transition-transform duration-150 group-hover:translate-x-0.5 ${
+                      darkMode ? "text-zinc-500 group-hover:text-zinc-200" : "text-zinc-400 group-hover:text-zinc-900"
+                    }`}>→</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            /* Tool Execution View */
+            <div className="max-w-3xl mx-auto">
+              <button
+                onClick={() => setSelectedTool(null)}
+                className={`flex items-center gap-2 text-xs font-semibold mb-6 cursor-pointer ${
+                  darkMode ? "text-zinc-400 hover:text-white" : "text-zinc-600 hover:text-zinc-900"
+                }`}
+              >
+                <ArrowLeft className="w-4 h-4" /> Back to All Tools
+              </button>
+
+              <div className={`rounded-2xl p-7 ${darkMode ? "tool-tile-dark" : "tool-tile-light"}`}>
+                <div className="flex items-center gap-3.5 mb-2">
+                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center border ${
+                    darkMode ? "bg-white/[0.05] border-white/10 text-white" : "bg-zinc-100 border-zinc-200 text-zinc-900"
+                  }`}>
+                    <ToolIcon name={selectedTool.icon} className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-extrabold">{selectedTool.title}</h2>
+                    <p className={`text-xs ${mutedText}`}>{selectedTool.desc}</p>
+                  </div>
+                </div>
+
+                {/* File Picker */}
+                <div
+                  onClick={pickFiles}
+                  className={`mt-6 border-2 border-dashed rounded-2xl p-8 text-center cursor-pointer transition ${
+                    darkMode
+                      ? "border-white/15 hover:border-white/40 bg-white/[0.02]"
+                      : "border-zinc-300 hover:border-zinc-500 bg-zinc-50"
+                  }`}
+                >
+                  <Upload className="w-8 h-8 mx-auto text-zinc-400 mb-2" />
+                  <p className="text-sm font-semibold">
+                    {selectedFiles.length
+                      ? `${selectedFiles.length} file(s) selected`
+                      : `Click to select ${selectedTool.multi ? "files" : "a file"} (${selectedTool.accept.join(", ").toUpperCase()})`}
+                  </p>
+                  {selectedFiles.length > 0 && (
+                    <p className={`text-xs mt-2 break-all ${mutedText}`}>{selectedFiles.join(" • ")}</p>
+                  )}
+                </div>
+
+                {/* Dynamic Options */}
+                {selectedTool.fields.length > 0 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
+                    {selectedTool.fields.map((f) => (
+                      <div key={f.name}>
+                        <label className={`block text-xs font-semibold mb-1.5 ${mutedText}`}>{f.label}</label>
+                        {f.type === "select" ? (
+                          <select
+                            value={fieldValues[f.name] ?? f.default}
+                            onChange={(e) => setFieldValues({ ...fieldValues, [f.name]: e.target.value })}
+                            className={`w-full px-3.5 py-2.5 rounded-xl text-xs border outline-none ${
+                              darkMode ? "bg-zinc-900 border-white/15 text-white" : "bg-white border-zinc-300 text-zinc-900"
+                            }`}
+                          >
+                            {f.options.map((opt) => (
+                              <option key={opt} value={opt}>{opt}</option>
+                            ))}
+                          </select>
+                        ) : (
+                          <input
+                            type={f.type}
+                            value={fieldValues[f.name] ?? f.default}
+                            onChange={(e) => setFieldValues({ ...fieldValues, [f.name]: e.target.value })}
+                            className={`w-full px-3.5 py-2.5 rounded-xl text-xs border outline-none ${
+                              darkMode ? "bg-zinc-900 border-white/15 text-white" : "bg-white border-zinc-300 text-zinc-900"
+                            }`}
+                          />
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Run Button */}
+                <button
+                  onClick={runTool}
+                  disabled={running}
+                  className={`mt-6 w-full py-3 rounded-xl text-sm font-bold transition cursor-pointer ${
+                    running
+                      ? "bg-zinc-700 text-zinc-400 cursor-not-allowed"
+                      : accent.bg
+                  }`}
+                >
+                  {running ? "Processing locally..." : `Run ${selectedTool.title}`}
+                </button>
+
+                {/* Result / Error */}
+                {result && (
+                  <div className="mt-5 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-start gap-3">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
+                    <div className="text-xs">
+                      <p className="font-bold text-emerald-500">{result.message}</p>
+                      {result.output && <p className={`mt-1 break-all ${mutedText}`}>Saved to: {result.output}</p>}
+                    </div>
+                  </div>
+                )}
+                {error && (
+                  <div className="mt-5 p-4 rounded-xl bg-red-500/10 border border-red-500/30 flex items-start gap-3">
+                    <AlertCircle className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
+                    <p className="text-xs text-red-500 font-medium">{error}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}

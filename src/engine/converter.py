@@ -101,7 +101,27 @@ def docx_to_pdf(
 
         for p in doc.paragraphs:
             if p.text.strip():
-                elements.append(Paragraph(html.escape(p.text), normal_style))
+                rich_parts = []
+                for run in p.runs:
+                    txt = html.escape(run.text)
+                    if not txt:
+                        continue
+                    attrs = []
+                    if run.font and run.font.color and run.font.color.rgb:
+                        attrs.append(f'color="#{run.font.color.rgb}"')
+                    if run.font and run.font.size:
+                        attrs.append(f'size="{int(run.font.size.pt)}"')
+                    if attrs:
+                        txt = f'<font {" ".join(attrs)}>{txt}</font>'
+                    if run.bold:
+                        txt = f'<b>{txt}</b>'
+                    if run.italic:
+                        txt = f'<i>{txt}</i>'
+                    if run.underline:
+                        txt = f'<u>{txt}</u>'
+                    rich_parts.append(txt)
+                markup = "".join(rich_parts) if rich_parts else html.escape(p.text)
+                elements.append(Paragraph(markup, normal_style))
                 elements.append(Spacer(1, 6))
 
         for t in doc.tables:
@@ -477,9 +497,28 @@ def pptx_to_pdf(
             for shape in slide.shapes:
                 if shape.has_text_frame:
                     for paragraph in shape.text_frame.paragraphs:
-                        txt = paragraph.text.strip()
-                        if txt:
-                            elements.append(Paragraph(html.escape(txt), styles["Normal"]))
+                        rich_parts = []
+                        for run in paragraph.runs:
+                            txt = html.escape(run.text)
+                            if not txt:
+                                continue
+                            attrs = []
+                            try:
+                                if run.font and run.font.color and run.font.color.rgb:
+                                    attrs.append(f'color="#{run.font.color.rgb}"')
+                            except Exception:
+                                pass
+                            if run.font and run.font.size:
+                                attrs.append(f'size="{int(run.font.size.pt)}"')
+                            if attrs:
+                                txt = f'<font {" ".join(attrs)}>{txt}</font>'
+                            if run.font and run.font.bold:
+                                txt = f'<b>{txt}</b>'
+                            if run.font and run.font.italic:
+                                txt = f'<i>{txt}</i>'
+                            rich_parts.append(txt)
+                        if rich_parts:
+                            elements.append(Paragraph("".join(rich_parts), styles["Normal"]))
                             elements.append(Spacer(1, 6))
 
         if not elements:
