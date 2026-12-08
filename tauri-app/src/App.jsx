@@ -552,7 +552,7 @@ export default function App() {
             </div>
           </div>
 
-          <div className={`mt-auto relative rounded-2xl border p-1.5 ${
+          <div className={`mt-auto relative h-[54px] shrink-0 rounded-2xl border p-1.5 ${
             darkMode ? "bg-white/[0.03] border-white/10" : "bg-white border-zinc-200"
           }`}>
             {kconvertsMenuOpen && !isCollapsed && (
