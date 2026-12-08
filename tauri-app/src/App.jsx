@@ -552,11 +552,13 @@ export default function App() {
             </div>
           </div>
 
-          <div className={`mt-auto rounded-2xl border p-1.5 ${
+          <div className={`mt-auto relative rounded-2xl border p-1.5 ${
             darkMode ? "bg-white/[0.03] border-white/10" : "bg-white border-zinc-200"
           }`}>
             {kconvertsMenuOpen && !isCollapsed && (
-              <div className="mb-1.5 space-y-0.5 p-1">
+              <div className={`absolute bottom-14 left-0 right-0 rounded-2xl border p-1.5 shadow-2xl space-y-0.5 z-30 ${
+                darkMode ? "bg-zinc-900 border-white/15" : "bg-white border-zinc-200"
+              }`}>
                 {[
                   { id: "settings", label: t.settingsTitle },
                   { id: "local_data", label: `Local Data (${history.length})` },
