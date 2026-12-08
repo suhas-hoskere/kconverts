@@ -212,6 +212,18 @@ export default function App() {
     }
   };
 
+  const openOutput = async (path) => {
+    try {
+      await fetch(`${API_BASE}/api/open`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path }),
+      });
+    } catch {
+      // ignore
+    }
+  };
+
   const bgClass = darkMode ? "bg-zinc-950 text-zinc-100" : "bg-slate-50 text-zinc-900";
   const headerClass = darkMode ? "bg-zinc-950/90 border-white/8" : "bg-white/95 border-zinc-200 text-zinc-900";
   const sidebarClass = darkMode ? "bg-zinc-950/60 border-white/8" : "bg-white/90 border-zinc-200 text-zinc-900";
@@ -345,6 +357,17 @@ export default function App() {
 
         {/* Main Content */}
         <main className="flex-1 overflow-y-auto smooth-scroll p-8">
+          {!engineOnline && (
+            <div className="max-w-3xl mx-auto mb-6 p-3.5 rounded-xl border border-white/10 bg-white/[0.04]">
+              <div className="flex items-center justify-between text-xs font-semibold mb-2">
+                <span>Starting local offline PDF engine...</span>
+                <span className={mutedText}>Initializing</span>
+              </div>
+              <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                <div className="h-full w-2/3 rounded-full animate-pulse" style={{ backgroundColor: accent.swatch }} />
+              </div>
+            </div>
+          )}
           {showSettings ? (
             /* Settings View */
             <div className="max-w-2xl mx-auto">
@@ -616,12 +639,23 @@ export default function App() {
 
                 {/* Result / Error */}
                 {result && (
-                  <div className="mt-5 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-start gap-3">
-                    <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
-                    <div className="text-xs">
-                      <p className="font-bold text-emerald-500">{result.message}</p>
-                      {result.output && <p className={`mt-1 break-all ${mutedText}`}>Saved to: {result.output}</p>}
+                  <div className="mt-5 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-3">
+                      <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
+                      <div className="text-xs">
+                        <p className="font-bold text-emerald-500">{result.message}</p>
+                        {result.output && <p className={`mt-1 break-all ${mutedText}`}>Saved to: {result.output}</p>}
+                      </div>
                     </div>
+                    {result.output && (
+                      <button
+                        onClick={() => openOutput(result.output)}
+                        className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition ${accent.bg}`}
+                      >
+                        <FolderOpen className="w-3.5 h-3.5" />
+                        Open
+                      </button>
+                    )}
                   </div>
                 )}
                 {error && (

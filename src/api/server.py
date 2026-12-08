@@ -271,6 +271,15 @@ class EngineRequestHandler(BaseHTTPRequestHandler):
             raw = self.rfile.read(length) if length > 0 else b"{}"
             data = json.loads(raw.decode("utf-8"))
 
+            if self.path == "/api/open":
+                target = data.get("path", "")
+                if target and os.path.exists(target):
+                    os.startfile(target)
+                    self._send_json(200, {"ok": True})
+                else:
+                    self._send_json(404, {"ok": False, "error": "Path not found"})
+                return
+
             if self.path == "/api/pdf/info":
                 path = data.get("path", "")
                 pages = get_pdf_page_count(path)
