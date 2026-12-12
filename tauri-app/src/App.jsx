@@ -1205,27 +1205,42 @@ export default function App() {
 
                 {/* Reorderable File List (for multi-file tools) */}
                 {selectedFiles.length > 0 && (
-                  <div className="mt-4 space-y-2">
+                  <div
+                    className="mt-4 space-y-2 select-none"
+                    onMouseUp={() => setDragIdx(null)}
+                    onMouseLeave={() => setDragIdx(null)}
+                  >
                     {selectedFiles.map((file, idx) => (
                       <div
                         key={`${file}-${idx}`}
-                        draggable={selectedFiles.length > 1}
-                        onDragStart={() => setDragIdx(idx)}
-                        onDragOver={(e) => e.preventDefault()}
-                        onDrop={() => {
+                        onMouseEnter={() => {
                           if (dragIdx === null || dragIdx === idx) return;
                           const next = [...selectedFiles];
                           const [moved] = next.splice(dragIdx, 1);
                           next.splice(idx, 0, moved);
                           setSelectedFiles(next);
-                          setDragIdx(null);
+                          setDragIdx(idx);
                         }}
-                        className={`px-3.5 py-2 rounded-xl border flex items-center justify-between gap-2 text-xs ${
-                          darkMode ? "bg-white/[0.03] border-white/10" : "bg-zinc-50 border-zinc-200"
+                        className={`px-3.5 py-2 rounded-xl border flex items-center justify-between gap-2 text-xs transition-colors ${
+                          dragIdx === idx
+                            ? "border-indigo-500 bg-indigo-500/10"
+                            : darkMode
+                            ? "bg-white/[0.03] border-white/10"
+                            : "bg-zinc-50 border-zinc-200"
                         }`}
                       >
                         {selectedFiles.length > 1 && (
-                          <GripVertical className="w-4 h-4 text-zinc-500 cursor-grab shrink-0" />
+                          <button
+                            type="button"
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              setDragIdx(idx);
+                            }}
+                            className="p-0.5 rounded hover:bg-white/10 cursor-grab active:cursor-grabbing shrink-0"
+                            title="Drag up or down to reorder"
+                          >
+                            <GripVertical className="w-4 h-4 text-zinc-400" />
+                          </button>
                         )}
                         <span className="truncate flex-1 font-medium">{idx + 1}. {file.split(/[/\\]/).pop()}</span>
                         <div className="flex items-center gap-1 shrink-0">

@@ -667,20 +667,18 @@ def pptx_to_pdf(
                 # Connector / straight line shapes
                 if getattr(shape, "shape_type", None) == 9:
                     try:
-                        line_col = colors.black
-                        line_w = 1.0
-                        if hasattr(shape, "line"):
-                            if shape.line.width:
-                                line_w = max(0.5, float(shape.line.width) / 12700.0)
-                            if shape.line.fill.type == 1 and shape.line.color and shape.line.color.rgb:
+                        if hasattr(shape, "line") and shape.line.fill.type == 1:
+                            line_col = colors.black
+                            line_w = max(0.5, float(shape.line.width or 12700) / 12700.0)
+                            if shape.line.color and shape.line.color.rgb:
                                 lc = _rgb_to_rl_color(shape.line.color.rgb)
                                 if lc:
                                     line_col = lc
-                        c.saveState()
-                        c.setStrokeColor(line_col)
-                        c.setLineWidth(line_w)
-                        c.line(left_pt, slide_h - top_pt, left_pt + w_pt, slide_h - top_pt - h_pt)
-                        c.restoreState()
+                            c.saveState()
+                            c.setStrokeColor(line_col)
+                            c.setLineWidth(line_w)
+                            c.line(left_pt, slide_h - top_pt, left_pt + w_pt, slide_h - top_pt - h_pt)
+                            c.restoreState()
                     except Exception:
                         pass
                     return
@@ -688,10 +686,16 @@ def pptx_to_pdf(
                 w_box = max(20.0, w_pt if w_pt > 0 else slide_w)
                 h_box = max(20.0, h_pt if h_pt > 0 else slide_h)
 
-                # Optional solid shape fill and border line
+                # Optional solid shape fill and explicit border line
                 try:
                     has_fill = hasattr(shape, "fill") and shape.fill.type == 1 and shape.fill.fore_color and shape.fill.fore_color.rgb
-                    has_line = hasattr(shape, "line") and shape.line.fill.type == 1 and shape.line.color and shape.line.color.rgb
+                    has_line = (
+                        hasattr(shape, "line")
+                        and shape.line.fill.type == 1
+                        and (shape.line.width is not None and shape.line.width > 0)
+                        and shape.line.color
+                        and shape.line.color.rgb
+                    )
                     if has_fill or has_line:
                         c.saveState()
                         if has_fill:
@@ -704,7 +708,7 @@ def pptx_to_pdf(
                             l_col = _rgb_to_rl_color(shape.line.color.rgb)
                             if l_col:
                                 c.setStrokeColor(l_col)
-                                c.setLineWidth(max(0.5, float(shape.line.width or 12700) / 12700.0))
+                                c.setLineWidth(max(0.5, float(shape.line.width) / 12700.0))
                             else:
                                 has_line = False
                         if has_fill or has_line:
@@ -731,32 +735,69 @@ def pptx_to_pdf(
                 elif getattr(shape, "has_table", False):
                     try:
                         tbl = shape.table
-                        cell_style = ParagraphStyle(
-                            name="SlideTblCell",
-                            parent=styles["Normal"],
-                            fontSize=9,
-                            leading=12,
-                        )
                         rows_data = []
-                        for row in tbl.rows:
+                        tbl_styles = [
+                            ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
+                            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                            ("LEFTPADDING", (0, 0), (-1, -1), 4),
+                            ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+                            ("TOPPADDING", (0, 0), (-1, -1), 3),
+                            ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+                        ]
+                        for r_idx, row in enumerate(tbl.rows):
                             row_cells = []
-                            for cell in row.cells:
-                                cell_txt = html.escape(cell.text or "").replace("\n", "<br/>")
-                                row_cells.append(Paragraph(cell_txt, cell_style))
+                            for c_idx, cell in enumerate(row.cells):
+                                # Preserve cell fill color
+                                try:
+                                    if cell.fill and cell.fill.type == 1 and cell.fill.fore_color and cell.fill.fore_color.rgb:
+                                        bg_c = _rgb_to_rl_color(cell.fill.fore_color.rgb)
+                                        if bg_c:
+                                            tbl_styles.append(("BACKGROUND", (c_idx, r_idx), (c_idx, r_idx), bg_c))
+                                except Exception:
+                                    pass
+
+                                cell_parts = []
+                                cell_max_pt = 9
+                                for cp in cell.text_frame.paragraphs:
+                                    cp_parts = []
+                                    for run in cp.runs:
+                                        r_txt = html.escape(run.text).replace("\r\n", "<br/>").replace("\n", "<br/>").replace("\x0b", "<br/>")
+                                        if not r_txt:
+                                            continue
+                                        r_attrs = []
+                                        try:
+                                            if run.font and run.font.color and run.font.color.rgb:
+                                                r_attrs.append(f'color="#{run.font.color.rgb}"')
+                                        except Exception:
+                                            pass
+                                        if run.font and run.font.size:
+                                            r_pt = max(6, min(int(run.font.size.pt), 36))
+                                            if r_pt > cell_max_pt:
+                                                cell_max_pt = r_pt
+                                            r_attrs.append(f'size="{r_pt}"')
+                                        if r_attrs:
+                                            r_txt = f'<font {" ".join(r_attrs)}>{r_txt}</font>'
+                                        if run.font and run.font.bold:
+                                            r_txt = f'<b>{r_txt}</b>'
+                                        if run.font and run.font.italic:
+                                            r_txt = f'<i>{r_txt}</i>'
+                                        cp_parts.append(r_txt)
+                                    if cp_parts:
+                                        cell_parts.append("".join(cp_parts))
+                                cell_markup = "<br/>".join(cell_parts) if cell_parts else html.escape(cell.text or "").replace("\n", "<br/>")
+                                cell_style = ParagraphStyle(
+                                    name=f"SlideTblCell_{cell_max_pt}",
+                                    parent=styles["Normal"],
+                                    fontSize=cell_max_pt,
+                                    leading=max(12, int(cell_max_pt * 1.28)),
+                                )
+                                row_cells.append(Paragraph(cell_markup, cell_style))
                             rows_data.append(row_cells)
                         if rows_data:
                             col_count = max(len(r) for r in rows_data)
                             col_w = w_box / max(col_count, 1)
                             rl_table = Table(rows_data, colWidths=[col_w] * col_count)
-                            rl_table.setStyle(TableStyle([
-                                ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
-                                ("BACKGROUND", (0, 0), (-1, 0), colors.whitesmoke),
-                                ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                                ("LEFTPADDING", (0, 0), (-1, -1), 4),
-                                ("RIGHTPADDING", (0, 0), (-1, -1), 4),
-                                ("TOPPADDING", (0, 0), (-1, -1), 3),
-                                ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
-                            ]))
+                            rl_table.setStyle(TableStyle(tbl_styles))
                             frame = Frame(left_pt, y_bottom, w_box, h_box, leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0, showBoundary=0)
                             frame.addFromList([KeepInFrame(w_box, h_box, [rl_table], mode="shrink")], c)
                     except Exception:
@@ -768,7 +809,7 @@ def pptx_to_pdf(
                         max_pt = 12
                         p_font = getattr(paragraph, "font", None)
                         for run in paragraph.runs:
-                            txt = html.escape(run.text)
+                            txt = html.escape(run.text).replace("\r\n", "<br/>").replace("\n", "<br/>").replace("\x0b", "<br/>")
                             if not txt:
                                 continue
                             attrs = []
@@ -808,7 +849,7 @@ def pptx_to_pdf(
                                 name=f"SlidePara_{max_pt}_{rl_align}",
                                 parent=styles["Normal"],
                                 fontSize=max_pt,
-                                leading=max(14, int(max_pt * 1.24)),
+                                leading=max(16, int(max_pt * 1.32)),
                                 alignment=rl_align,
                             )
                             flowables.append(Paragraph("".join(rich_parts), p_style))
