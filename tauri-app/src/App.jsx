@@ -979,7 +979,7 @@ export default function App() {
                   <p className={`text-xs leading-relaxed ${mutedText}`}>
                     kconverts v0.1.0 is a 100% offline, privacy-first document & PDF studio built with Tauri (Rust + WebView2) and local Python processing engines.
                   </p>
-                  <p className={`text-xs mt-3 ${mutedText}`}>Repository: https://github.com/suhas-hoskere/kconverts</p>
+                  <p className={`text-xs mt-3 ${mutedText}`}>Repository: https://github.com/rootnode-rebels/kconverts</p>
                 </div>
               )}
 
@@ -999,24 +999,22 @@ export default function App() {
                     Built by Suhas Hoskere. Visit my portfolio or support kconverts on GitHub.
                   </p>
                   <div className="flex flex-wrap gap-2 pt-1">
-                    <a
-                      href="https://suhas.is-a.dev"
-                      target="_blank"
-                      rel="noreferrer"
+                    <button
+                      type="button"
+                      onClick={() => openOutput("https://suhas.is-a.dev")}
                       className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${accent.bg}`}
                     >
                       Visit suhas.is-a.dev
-                    </a>
-                    <a
-                      href="https://github.com/suhas-hoskere/kconverts"
-                      target="_blank"
-                      rel="noreferrer"
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openOutput("https://github.com/rootnode-rebels/kconverts")}
                       className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
                         darkMode ? "border-white/15 text-zinc-200 hover:bg-white/10" : "border-zinc-300 text-zinc-800 hover:bg-zinc-100"
                       }`}
                     >
                       GitHub Repo
-                    </a>
+                    </button>
                   </div>
                 </div>
               )}
@@ -1033,16 +1031,17 @@ export default function App() {
                     <p className="opacity-85 mt-0.5">You've been using kconverts for 5+ days. A quick review on the Microsoft Store helps a lot!</p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <a
-                      href="ms-windows-store://review/?ProductId=kconverts"
+                    <button
+                      type="button"
                       onClick={() => {
+                        openOutput("ms-windows-store://review/?ProductId=9MVHN37V99J7");
                         localStorage.setItem("kconverts_reviewed", "1");
                         setShowReviewBanner(false);
                       }}
                       className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${accent.bg}`}
                     >
                       Review on Store
-                    </a>
+                    </button>
                     <button
                       onClick={() => {
                         const firstRun = Number(localStorage.getItem("kconverts_first_run") || Date.now());
