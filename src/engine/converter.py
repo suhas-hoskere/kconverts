@@ -481,23 +481,52 @@ def pptx_to_pdf(
             progress_callback(2, 4, "Extracting slide contents...")
 
         import html
+        import io
         from pptx import Presentation
+        from reportlab.lib import colors
         from reportlab.lib.pagesizes import letter, landscape
-        from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
-        from reportlab.lib.styles import getSampleStyleSheet
+        from reportlab.platypus import (
+            SimpleDocTemplate,
+            Paragraph,
+            Spacer,
+            PageBreak,
+            Table,
+            TableStyle,
+            Image as RLImage,
+        )
+        from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+        from PIL import Image as PILImage
 
         prs = Presentation(pptx_path)
-        pdf_doc = SimpleDocTemplate(pdf_path, pagesize=landscape(letter))
+        page_w, page_h = landscape(letter)
+        pdf_doc = SimpleDocTemplate(
+            pdf_path,
+            pagesize=(page_w, page_h),
+            leftMargin=36,
+            rightMargin=36,
+            topMargin=36,
+            bottomMargin=36,
+        )
+        avail_w = page_w - 72
+        avail_h = page_h - 120
         styles = getSampleStyleSheet()
         elements = []
 
         for s_idx, slide in enumerate(prs.slides):
-            elements.append(Paragraph(f"<b>--- Slide {s_idx + 1} ---</b>", styles["Heading2"]))
-            elements.append(Spacer(1, 10))
-            for shape in slide.shapes:
+            if s_idx > 0:
+                elements.append(PageBreak())
+            elements.append(Paragraph(f"<b>Slide {s_idx + 1}</b>", styles["Heading2"]))
+            elements.append(Spacer(1, 8))
+
+            sorted_shapes = sorted(
+                slide.shapes,
+                key=lambda sh: (getattr(sh, "top", 0) or 0, getattr(sh, "left", 0) or 0),
+            )
+            for shape in sorted_shapes:
                 if shape.has_text_frame:
                     for paragraph in shape.text_frame.paragraphs:
                         rich_parts = []
+                        max_pt = 11
                         for run in paragraph.runs:
                             txt = html.escape(run.text)
                             if not txt:
@@ -509,7 +538,10 @@ def pptx_to_pdf(
                             except Exception:
                                 pass
                             if run.font and run.font.size:
-                                attrs.append(f'size="{int(run.font.size.pt)}"')
+                                pt = max(6, min(int(run.font.size.pt), 36))
+                                if pt > max_pt:
+                                    max_pt = pt
+                                attrs.append(f'size="{pt}"')
                             if attrs:
                                 txt = f'<font {" ".join(attrs)}>{txt}</font>'
                             if run.font and run.font.bold:
@@ -518,8 +550,52 @@ def pptx_to_pdf(
                                 txt = f'<i>{txt}</i>'
                             rich_parts.append(txt)
                         if rich_parts:
-                            elements.append(Paragraph("".join(rich_parts), styles["Normal"]))
+                            p_style = ParagraphStyle(
+                                name=f"SlidePara_{max_pt}",
+                                parent=styles["Normal"],
+                                fontSize=max_pt,
+                                leading=max(14, int(max_pt * 1.28)),
+                            )
+                            elements.append(Paragraph("".join(rich_parts), p_style))
                             elements.append(Spacer(1, 6))
+                elif getattr(shape, "has_table", False):
+                    try:
+                        tbl = shape.table
+                        rows_data = []
+                        for row in tbl.rows:
+                            row_cells = []
+                            for cell in row.cells:
+                                cell_txt = html.escape(cell.text or "").replace("\n", "<br/>")
+                                row_cells.append(Paragraph(cell_txt, styles["Normal"]))
+                            rows_data.append(row_cells)
+                        if rows_data:
+                            col_count = max(len(r) for r in rows_data)
+                            col_w = avail_w / max(col_count, 1)
+                            rl_table = Table(rows_data, colWidths=[col_w] * col_count)
+                            rl_table.setStyle(TableStyle([
+                                ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
+                                ("BACKGROUND", (0, 0), (-1, 0), colors.whitesmoke),
+                                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                                ("LEFTPADDING", (0, 0), (-1, -1), 6),
+                                ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+                                ("TOPPADDING", (0, 0), (-1, -1), 4),
+                                ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                            ]))
+                            elements.append(rl_table)
+                            elements.append(Spacer(1, 8))
+                    except Exception:
+                        pass
+                elif getattr(shape, "shape_type", None) == 13 or hasattr(shape, "image"):
+                    try:
+                        blob = shape.image.blob
+                        pil_img = PILImage.open(io.BytesIO(blob))
+                        iw, ih = pil_img.size
+                        if iw > 0 and ih > 0:
+                            scale = min(avail_w / iw, (avail_h * 0.65) / ih, 1.0)
+                            elements.append(RLImage(io.BytesIO(blob), width=iw * scale, height=ih * scale))
+                            elements.append(Spacer(1, 8))
+                    except Exception:
+                        pass
 
         if not elements:
             elements.append(Paragraph("(Empty Presentation)", styles["Normal"]))
