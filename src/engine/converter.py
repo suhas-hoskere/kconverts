@@ -84,64 +84,169 @@ def docx_to_pdf(
         if progress_callback:
             progress_callback(2, 4, "Converting document content...")
         import html
+        import io
         import docx
+        from docx.text.paragraph import Paragraph as DocxParagraph
+        from docx.table import Table as DocxTable
         from reportlab.lib.pagesizes import letter
-        from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
-        from reportlab.lib.styles import getSampleStyleSheet
+        from reportlab.platypus import (
+            SimpleDocTemplate,
+            Paragraph,
+            Spacer,
+            Table,
+            TableStyle,
+            PageBreak,
+            Image as RLImage,
+        )
+        from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
         from reportlab.lib import colors
+        from PIL import Image as PILImage
 
         doc = docx.Document(docx_path)
-        pdf_doc = SimpleDocTemplate(pdf_path, pagesize=letter, rightMargin=40, leftMargin=40, topMargin=40, bottomMargin=40)
+        page_w, page_h = letter
+        pdf_doc = SimpleDocTemplate(
+            pdf_path,
+            pagesize=letter,
+            rightMargin=40,
+            leftMargin=40,
+            topMargin=40,
+            bottomMargin=40,
+        )
+        avail_w = page_w - 80
+        avail_h = page_h - 80
         styles = getSampleStyleSheet()
         elements = []
 
-        normal_style = styles["Normal"]
-        normal_style.fontSize = 11
-        normal_style.leading = 14
+        normal_style = ParagraphStyle(
+            name="DocxNormal",
+            parent=styles["Normal"],
+            fontSize=11,
+            leading=15,
+        )
+        cell_style = ParagraphStyle(
+            name="DocxCell",
+            parent=styles["Normal"],
+            fontSize=9,
+            leading=12,
+        )
 
-        for p in doc.paragraphs:
+        heading_sizes = {
+            "Title": (24, True),
+            "Subtitle": (15, False),
+            "Heading 1": (20, True),
+            "Heading 2": (16, True),
+            "Heading 3": (13, True),
+            "Heading 4": (12, True),
+        }
+
+        def _append_paragraph(p: DocxParagraph):
+            style_name = p.style.name if p.style and p.style.name else ""
+            base_pt, default_bold = heading_sizes.get(style_name, (11, False))
+
             if p.text.strip():
                 rich_parts = []
+                max_pt = base_pt
                 for run in p.runs:
                     txt = html.escape(run.text)
                     if not txt:
                         continue
                     attrs = []
-                    if run.font and run.font.color and run.font.color.rgb:
-                        attrs.append(f'color="#{run.font.color.rgb}"')
+                    try:
+                        if run.font and run.font.color and run.font.color.rgb:
+                            attrs.append(f'color="#{run.font.color.rgb}"')
+                    except Exception:
+                        pass
                     if run.font and run.font.size:
-                        attrs.append(f'size="{int(run.font.size.pt)}"')
+                        pt = max(6, min(int(run.font.size.pt), 36))
+                    else:
+                        pt = base_pt
+                    if pt > max_pt:
+                        max_pt = pt
+                    if pt != 11 or attrs:
+                        attrs.append(f'size="{pt}"')
                     if attrs:
                         txt = f'<font {" ".join(attrs)}>{txt}</font>'
-                    if run.bold:
+                    if run.bold or (default_bold and run.bold is None):
                         txt = f'<b>{txt}</b>'
                     if run.italic:
                         txt = f'<i>{txt}</i>'
                     if run.underline:
                         txt = f'<u>{txt}</u>'
                     rich_parts.append(txt)
-                markup = "".join(rich_parts) if rich_parts else html.escape(p.text)
-                elements.append(Paragraph(markup, normal_style))
+
+                if rich_parts:
+                    markup = "".join(rich_parts)
+                else:
+                    markup = html.escape(p.text)
+                    if default_bold:
+                        markup = f"<b>{markup}</b>"
+                p_style = ParagraphStyle(
+                    name=f"DocxPara_{max_pt}",
+                    parent=normal_style,
+                    fontSize=max_pt,
+                    leading=max(15, int(max_pt * 1.28)),
+                )
+                elements.append(Paragraph(markup, p_style))
                 elements.append(Spacer(1, 6))
 
-        for t in doc.tables:
+            # Render any inline images inside this paragraph
+            try:
+                blips = p._element.xpath(".//*[local-name()='blip']")
+                for blip in blips:
+                    r_id = blip.get("{http://schemas.openxmlformats.org/officeDocument/2006/relationships}embed")
+                    if r_id and r_id in doc.part.related_parts:
+                        blob = doc.part.related_parts[r_id].blob
+                        pil_img = PILImage.open(io.BytesIO(blob))
+                        iw, ih = pil_img.size
+                        if iw > 0 and ih > 0:
+                            scale = min(avail_w / iw, (avail_h * 0.65) / ih, 1.0)
+                            elements.append(RLImage(io.BytesIO(blob), width=iw * scale, height=ih * scale))
+                            elements.append(Spacer(1, 6))
+            except Exception:
+                pass
+
+            # Preserve explicit page breaks
+            try:
+                if p._element.xpath(".//*[local-name()='br' and @*[local-name()='type']='page']"):
+                    elements.append(PageBreak())
+            except Exception:
+                pass
+
+        def _append_table(t: DocxTable):
             table_data = []
             for row in t.rows:
-                row_data = [cell.text.strip() for cell in row.cells]
+                row_data = [
+                    Paragraph(html.escape(cell.text.strip()).replace("\n", "<br/>"), cell_style)
+                    for cell in row.cells
+                ]
                 table_data.append(row_data)
             if table_data:
-                rep_table = Table(table_data)
+                col_count = max(len(r) for r in table_data)
+                col_w = avail_w / max(col_count, 1)
+                rep_table = Table(
+                    table_data,
+                    colWidths=[col_w] * col_count,
+                    repeatRows=1 if len(table_data) > 1 else 0,
+                )
                 rep_table.setStyle(TableStyle([
                     ('BACKGROUND', (0, 0), (-1, 0), colors.whitesmoke),
                     ('TEXTCOLOR', (0, 0), (-1, -1), colors.black),
-                    ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
-                    ('FONTSIZE', (0, 0), (-1, -1), 9),
+                    ('VALIGN', (0, 0), (-1, -1), 'TOP'),
                     ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
                     ('TOPPADDING', (0, 0), (-1, -1), 4),
+                    ('LEFTPADDING', (0, 0), (-1, -1), 5),
+                    ('RIGHTPADDING', (0, 0), (-1, -1), 5),
                     ('GRID', (0, 0), (-1, -1), 0.5, colors.grey),
                 ]))
                 elements.append(rep_table)
                 elements.append(Spacer(1, 10))
+
+        for child in doc.element.body:
+            tag = child.tag.split("}")[-1]
+            if tag == "p":
+                _append_paragraph(DocxParagraph(child, doc))
+            elif tag == "tbl":
+                _append_table(DocxTable(child, doc))
 
         if not elements:
             elements.append(Paragraph("(Empty Document)", normal_style))
@@ -652,38 +757,74 @@ def excel_to_pdf(
         import html
         import openpyxl
         from reportlab.lib.pagesizes import letter, landscape
-        from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
-        from reportlab.lib.styles import getSampleStyleSheet
+        from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, PageBreak
+        from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
         from reportlab.lib import colors
 
         wb = openpyxl.load_workbook(xlsx_path, data_only=True)
-        pdf_doc = SimpleDocTemplate(pdf_path, pagesize=landscape(letter))
+        page_w, page_h = landscape(letter)
+        pdf_doc = SimpleDocTemplate(
+            pdf_path,
+            pagesize=(page_w, page_h),
+            leftMargin=30,
+            rightMargin=30,
+            topMargin=30,
+            bottomMargin=30,
+        )
+        avail_w = page_w - 60
         styles = getSampleStyleSheet()
+        cell_style = ParagraphStyle(
+            name="ExcelCell",
+            parent=styles["Normal"],
+            fontSize=8,
+            leading=10,
+        )
         elements = []
 
-        for sheet in wb.worksheets:
-            elements.append(Paragraph(f"<b>Sheet: {html.escape(sheet.title)}</b>", styles["Heading2"]))
-            elements.append(Spacer(1, 8))
+        try:
+            for s_idx, sheet in enumerate(wb.worksheets):
+                if s_idx > 0:
+                    elements.append(PageBreak())
+                elements.append(Paragraph(f"<b>Sheet: {html.escape(sheet.title)}</b>", styles["Heading2"]))
+                elements.append(Spacer(1, 8))
 
-            table_data = []
-            for row in sheet.iter_rows(values_only=True):
-                if any(v is not None for v in row):
-                    row_vals = [str(v) if v is not None else "" for v in row]
-                    table_data.append(row_vals[:12])  # max 12 columns per printable page
+                table_data = []
+                for row in sheet.iter_rows(values_only=True):
+                    if any(v is not None for v in row):
+                        row_vals = [
+                            Paragraph(
+                                html.escape(str(v) if v is not None else "").replace("\n", "<br/>"),
+                                cell_style,
+                            )
+                            for v in row[:12]
+                        ]
+                        table_data.append(row_vals)
 
-            if table_data:
-                rep_table = Table(table_data)
-                rep_table.setStyle(TableStyle([
-                    ('BACKGROUND', (0, 0), (-1, 0), colors.whitesmoke),
-                    ('TEXTCOLOR', (0, 0), (-1, -1), colors.black),
-                    ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
-                    ('FONTSIZE', (0, 0), (-1, -1), 8),
-                    ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
-                    ('TOPPADDING', (0, 0), (-1, -1), 3),
-                    ('GRID', (0, 0), (-1, -1), 0.5, colors.grey),
-                ]))
-                elements.append(rep_table)
-                elements.append(Spacer(1, 14))
+                if table_data:
+                    col_count = max(len(r) for r in table_data)
+                    for r in table_data:
+                        while len(r) < col_count:
+                            r.append(Paragraph("", cell_style))
+                    col_w = avail_w / max(col_count, 1)
+                    rep_table = Table(
+                        table_data,
+                        colWidths=[col_w] * col_count,
+                        repeatRows=1 if len(table_data) > 1 else 0,
+                    )
+                    rep_table.setStyle(TableStyle([
+                        ('BACKGROUND', (0, 0), (-1, 0), colors.whitesmoke),
+                        ('TEXTCOLOR', (0, 0), (-1, -1), colors.black),
+                        ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+                        ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
+                        ('TOPPADDING', (0, 0), (-1, -1), 3),
+                        ('LEFTPADDING', (0, 0), (-1, -1), 4),
+                        ('RIGHTPADDING', (0, 0), (-1, -1), 4),
+                        ('GRID', (0, 0), (-1, -1), 0.5, colors.grey),
+                    ]))
+                    elements.append(rep_table)
+                    elements.append(Spacer(1, 14))
+        finally:
+            wb.close()
 
         if not elements:
             elements.append(Paragraph("(Empty Workbook)", styles["Normal"]))
