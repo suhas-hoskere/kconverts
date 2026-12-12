@@ -103,17 +103,28 @@ def docx_to_pdf(
         from PIL import Image as PILImage
 
         doc = docx.Document(docx_path)
-        page_w, page_h = letter
+        if doc.sections:
+            sec = doc.sections[0]
+            page_w = float(sec.page_width.pt) if sec.page_width else letter[0]
+            page_h = float(sec.page_height.pt) if sec.page_height else letter[1]
+            left_m = float(sec.left_margin.pt) if sec.left_margin else 40.0
+            right_m = float(sec.right_margin.pt) if sec.right_margin else 40.0
+            top_m = float(sec.top_margin.pt) if sec.top_margin else 40.0
+            bottom_m = float(sec.bottom_margin.pt) if sec.bottom_margin else 40.0
+        else:
+            page_w, page_h = letter
+            left_m = right_m = top_m = bottom_m = 40.0
+
         pdf_doc = SimpleDocTemplate(
             pdf_path,
-            pagesize=letter,
-            rightMargin=40,
-            leftMargin=40,
-            topMargin=40,
-            bottomMargin=40,
+            pagesize=(page_w, page_h),
+            rightMargin=right_m,
+            leftMargin=left_m,
+            topMargin=top_m,
+            bottomMargin=bottom_m,
         )
-        avail_w = page_w - 80
-        avail_h = page_h - 80
+        avail_w = max(100.0, page_w - left_m - right_m)
+        avail_h = max(100.0, page_h - top_m - bottom_m)
         styles = getSampleStyleSheet()
         elements = []
 
@@ -588,124 +599,244 @@ def pptx_to_pdf(
         import html
         import io
         from pptx import Presentation
+        from pptx.enum.text import PP_ALIGN
         from reportlab.lib import colors
-        from reportlab.lib.pagesizes import letter, landscape
+        from reportlab.pdfgen import canvas as rl_canvas
         from reportlab.platypus import (
-            SimpleDocTemplate,
             Paragraph,
             Spacer,
-            PageBreak,
             Table,
             TableStyle,
-            Image as RLImage,
+            Frame,
+            KeepInFrame,
         )
         from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-        from PIL import Image as PILImage
+        from reportlab.lib.enums import TA_LEFT, TA_CENTER, TA_RIGHT, TA_JUSTIFY
+        from reportlab.lib.utils import ImageReader
 
         prs = Presentation(pptx_path)
-        page_w, page_h = landscape(letter)
-        pdf_doc = SimpleDocTemplate(
-            pdf_path,
-            pagesize=(page_w, page_h),
-            leftMargin=36,
-            rightMargin=36,
-            topMargin=36,
-            bottomMargin=36,
-        )
-        avail_w = page_w - 72
-        avail_h = page_h - 120
+        slide_w = float(prs.slide_width) / 12700.0 if prs.slide_width else 960.0
+        slide_h = float(prs.slide_height) / 12700.0 if prs.slide_height else 540.0
+        c = rl_canvas.Canvas(pdf_path, pagesize=(slide_w, slide_h))
         styles = getSampleStyleSheet()
-        elements = []
+
+        align_map = {
+            PP_ALIGN.LEFT: TA_LEFT,
+            PP_ALIGN.CENTER: TA_CENTER,
+            PP_ALIGN.RIGHT: TA_RIGHT,
+            PP_ALIGN.JUSTIFY: TA_JUSTIFY,
+        }
+
+        def _rgb_to_rl_color(rgb_obj):
+            if rgb_obj is None:
+                return None
+            hex_str = str(rgb_obj)
+            if len(hex_str) == 6:
+                r = int(hex_str[0:2], 16) / 255.0
+                g = int(hex_str[2:4], 16) / 255.0
+                b = int(hex_str[4:6], 16) / 255.0
+                return colors.Color(r, g, b)
+            return None
 
         for s_idx, slide in enumerate(prs.slides):
-            if s_idx > 0:
-                elements.append(PageBreak())
-            elements.append(Paragraph(f"<b>Slide {s_idx + 1}</b>", styles["Heading2"]))
-            elements.append(Spacer(1, 8))
+            # Slide solid background if set
+            try:
+                bg_fill = slide.background.fill
+                if bg_fill.type == 1 and bg_fill.fore_color and bg_fill.fore_color.rgb:
+                    bg_col = _rgb_to_rl_color(bg_fill.fore_color.rgb)
+                    if bg_col:
+                        c.saveState()
+                        c.setFillColor(bg_col)
+                        c.rect(0, 0, slide_w, slide_h, fill=1, stroke=0)
+                        c.restoreState()
+            except Exception:
+                pass
 
-            sorted_shapes = sorted(
-                slide.shapes,
-                key=lambda sh: (getattr(sh, "top", 0) or 0, getattr(sh, "left", 0) or 0),
-            )
-            for shape in sorted_shapes:
-                if shape.has_text_frame:
-                    for paragraph in shape.text_frame.paragraphs:
-                        rich_parts = []
-                        max_pt = 11
-                        for run in paragraph.runs:
-                            txt = html.escape(run.text)
-                            if not txt:
-                                continue
-                            attrs = []
-                            try:
-                                if run.font and run.font.color and run.font.color.rgb:
-                                    attrs.append(f'color="#{run.font.color.rgb}"')
-                            except Exception:
-                                pass
-                            if run.font and run.font.size:
-                                pt = max(6, min(int(run.font.size.pt), 36))
-                                if pt > max_pt:
-                                    max_pt = pt
-                                attrs.append(f'size="{pt}"')
-                            if attrs:
-                                txt = f'<font {" ".join(attrs)}>{txt}</font>'
-                            if run.font and run.font.bold:
-                                txt = f'<b>{txt}</b>'
-                            if run.font and run.font.italic:
-                                txt = f'<i>{txt}</i>'
-                            rich_parts.append(txt)
-                        if rich_parts:
-                            p_style = ParagraphStyle(
-                                name=f"SlidePara_{max_pt}",
-                                parent=styles["Normal"],
-                                fontSize=max_pt,
-                                leading=max(14, int(max_pt * 1.28)),
-                            )
-                            elements.append(Paragraph("".join(rich_parts), p_style))
-                            elements.append(Spacer(1, 6))
+            def _render_shape(shape):
+                if getattr(shape, "shape_type", None) == 6 and hasattr(shape, "shapes"):
+                    for sub_shape in shape.shapes:
+                        _render_shape(sub_shape)
+                    return
+
+                left_pt = float(getattr(shape, "left", 0) or 0) / 12700.0
+                top_pt = float(getattr(shape, "top", 0) or 0) / 12700.0
+                w_pt = float(getattr(shape, "width", 0) or 0) / 12700.0
+                h_pt = float(getattr(shape, "height", 0) or 0) / 12700.0
+                y_bottom = max(0.0, slide_h - top_pt - h_pt)
+
+                # Connector / straight line shapes
+                if getattr(shape, "shape_type", None) == 9:
+                    try:
+                        line_col = colors.black
+                        line_w = 1.0
+                        if hasattr(shape, "line"):
+                            if shape.line.width:
+                                line_w = max(0.5, float(shape.line.width) / 12700.0)
+                            if shape.line.fill.type == 1 and shape.line.color and shape.line.color.rgb:
+                                lc = _rgb_to_rl_color(shape.line.color.rgb)
+                                if lc:
+                                    line_col = lc
+                        c.saveState()
+                        c.setStrokeColor(line_col)
+                        c.setLineWidth(line_w)
+                        c.line(left_pt, slide_h - top_pt, left_pt + w_pt, slide_h - top_pt - h_pt)
+                        c.restoreState()
+                    except Exception:
+                        pass
+                    return
+
+                w_box = max(20.0, w_pt if w_pt > 0 else slide_w)
+                h_box = max(20.0, h_pt if h_pt > 0 else slide_h)
+
+                # Optional solid shape fill and border line
+                try:
+                    has_fill = hasattr(shape, "fill") and shape.fill.type == 1 and shape.fill.fore_color and shape.fill.fore_color.rgb
+                    has_line = hasattr(shape, "line") and shape.line.fill.type == 1 and shape.line.color and shape.line.color.rgb
+                    if has_fill or has_line:
+                        c.saveState()
+                        if has_fill:
+                            s_col = _rgb_to_rl_color(shape.fill.fore_color.rgb)
+                            if s_col:
+                                c.setFillColor(s_col)
+                            else:
+                                has_fill = False
+                        if has_line:
+                            l_col = _rgb_to_rl_color(shape.line.color.rgb)
+                            if l_col:
+                                c.setStrokeColor(l_col)
+                                c.setLineWidth(max(0.5, float(shape.line.width or 12700) / 12700.0))
+                            else:
+                                has_line = False
+                        if has_fill or has_line:
+                            c.rect(left_pt, y_bottom, w_box, h_box, fill=1 if has_fill else 0, stroke=1 if has_line else 0)
+                        c.restoreState()
+                except Exception:
+                    pass
+
+                if getattr(shape, "shape_type", None) == 13 or hasattr(shape, "image"):
+                    try:
+                        blob = shape.image.blob
+                        c.drawImage(
+                            ImageReader(io.BytesIO(blob)),
+                            left_pt,
+                            y_bottom,
+                            width=w_box,
+                            height=h_box,
+                            preserveAspectRatio=True,
+                            anchor="c",
+                            mask="auto",
+                        )
+                    except Exception:
+                        pass
                 elif getattr(shape, "has_table", False):
                     try:
                         tbl = shape.table
+                        cell_style = ParagraphStyle(
+                            name="SlideTblCell",
+                            parent=styles["Normal"],
+                            fontSize=9,
+                            leading=12,
+                        )
                         rows_data = []
                         for row in tbl.rows:
                             row_cells = []
                             for cell in row.cells:
                                 cell_txt = html.escape(cell.text or "").replace("\n", "<br/>")
-                                row_cells.append(Paragraph(cell_txt, styles["Normal"]))
+                                row_cells.append(Paragraph(cell_txt, cell_style))
                             rows_data.append(row_cells)
                         if rows_data:
                             col_count = max(len(r) for r in rows_data)
-                            col_w = avail_w / max(col_count, 1)
+                            col_w = w_box / max(col_count, 1)
                             rl_table = Table(rows_data, colWidths=[col_w] * col_count)
                             rl_table.setStyle(TableStyle([
                                 ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
                                 ("BACKGROUND", (0, 0), (-1, 0), colors.whitesmoke),
                                 ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                                ("LEFTPADDING", (0, 0), (-1, -1), 6),
-                                ("RIGHTPADDING", (0, 0), (-1, -1), 6),
-                                ("TOPPADDING", (0, 0), (-1, -1), 4),
-                                ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                                ("LEFTPADDING", (0, 0), (-1, -1), 4),
+                                ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+                                ("TOPPADDING", (0, 0), (-1, -1), 3),
+                                ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
                             ]))
-                            elements.append(rl_table)
-                            elements.append(Spacer(1, 8))
+                            frame = Frame(left_pt, y_bottom, w_box, h_box, leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0, showBoundary=0)
+                            frame.addFromList([KeepInFrame(w_box, h_box, [rl_table], mode="shrink")], c)
                     except Exception:
                         pass
-                elif getattr(shape, "shape_type", None) == 13 or hasattr(shape, "image"):
-                    try:
-                        blob = shape.image.blob
-                        pil_img = PILImage.open(io.BytesIO(blob))
-                        iw, ih = pil_img.size
-                        if iw > 0 and ih > 0:
-                            scale = min(avail_w / iw, (avail_h * 0.65) / ih, 1.0)
-                            elements.append(RLImage(io.BytesIO(blob), width=iw * scale, height=ih * scale))
-                            elements.append(Spacer(1, 8))
-                    except Exception:
-                        pass
+                elif shape.has_text_frame:
+                    flowables = []
+                    for paragraph in shape.text_frame.paragraphs:
+                        rich_parts = []
+                        max_pt = 12
+                        p_font = getattr(paragraph, "font", None)
+                        for run in paragraph.runs:
+                            txt = html.escape(run.text)
+                            if not txt:
+                                continue
+                            attrs = []
+                            rgb_val = None
+                            try:
+                                if run.font and run.font.color and run.font.color.rgb:
+                                    rgb_val = run.font.color.rgb
+                                elif p_font and p_font.color and p_font.color.rgb:
+                                    rgb_val = p_font.color.rgb
+                            except Exception:
+                                pass
+                            if rgb_val:
+                                attrs.append(f'color="#{rgb_val}"')
 
-        if not elements:
-            elements.append(Paragraph("(Empty Presentation)", styles["Normal"]))
+                            pt = None
+                            if run.font and run.font.size:
+                                pt = int(run.font.size.pt)
+                            elif p_font and p_font.size:
+                                pt = int(p_font.size.pt)
+                            if pt:
+                                pt = max(6, min(pt, 60))
+                                if pt > max_pt:
+                                    max_pt = pt
+                                attrs.append(f'size="{pt}"')
+                            if attrs:
+                                txt = f'<font {" ".join(attrs)}>{txt}</font>'
+                            is_bold = (run.font and run.font.bold) or (p_font and p_font.bold and (not run.font or run.font.bold is None))
+                            is_italic = (run.font and run.font.italic) or (p_font and p_font.italic and (not run.font or run.font.italic is None))
+                            if is_bold:
+                                txt = f'<b>{txt}</b>'
+                            if is_italic:
+                                txt = f'<i>{txt}</i>'
+                            rich_parts.append(txt)
+                        if rich_parts:
+                            rl_align = align_map.get(getattr(paragraph, "alignment", None), TA_LEFT)
+                            p_style = ParagraphStyle(
+                                name=f"SlidePara_{max_pt}_{rl_align}",
+                                parent=styles["Normal"],
+                                fontSize=max_pt,
+                                leading=max(14, int(max_pt * 1.24)),
+                                alignment=rl_align,
+                            )
+                            flowables.append(Paragraph("".join(rich_parts), p_style))
+                            flowables.append(Spacer(1, 4))
+                    if flowables:
+                        frame = Frame(
+                            left_pt,
+                            y_bottom,
+                            w_box,
+                            h_box,
+                            leftPadding=4,
+                            rightPadding=4,
+                            topPadding=2,
+                            bottomPadding=2,
+                            showBoundary=0,
+                        )
+                        frame.addFromList([KeepInFrame(max(10.0, w_box - 8), max(10.0, h_box - 4), flowables, mode="shrink")], c)
 
-        pdf_doc.build(elements)
+            for shape in slide.shapes:
+                _render_shape(shape)
+
+            c.showPage()
+
+        if len(prs.slides) == 0:
+            c.drawString(40, slide_h - 60, "(Empty Presentation)")
+            c.showPage()
+
+        c.save()
 
     if progress_callback:
         progress_callback(4, 4, "Conversion complete!")

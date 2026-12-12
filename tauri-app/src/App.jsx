@@ -306,45 +306,65 @@ export default function App() {
     setResult(null);
 
     try {
-      const payload = { files: selectedFiles, ...fieldValues };
-      const customOut = buildCustomOutputPath(selectedTool.id, selectedFiles[0]);
-      if (customOut) payload.output_path = customOut;
+      const multiInputSingleOutput = new Set(["merge", "images_to_pdf", "compare"]);
+      const isBatch = !multiInputSingleOutput.has(selectedTool.id) && selectedFiles.length > 1;
+      const targetBatches = isBatch ? selectedFiles.map((f) => [f]) : [selectedFiles];
+      const batchOutputs = [];
+      let lastData = null;
 
-      if (selectedTool.id === "metadata") {
-        payload.metadata = {
-          title: fieldValues.title || "",
-          author: fieldValues.author || "",
-          subject: fieldValues.subject || "",
-        };
-      }
-      const res = await fetch(`${API_BASE}/api/run/${selectedTool.id}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        throw new Error(data.error || "Engine execution failed");
-      }
-      setResult(data);
-      if (settings.autoOpenOutput && data.output) {
-        if (data.output.toLowerCase().endsWith(".pdf")) {
-          openPreview(data.output);
-        } else {
-          openOutput(data.output);
+      for (const batchFiles of targetBatches) {
+        const payload = { files: batchFiles, ...fieldValues };
+        const customOut = buildCustomOutputPath(selectedTool.id, batchFiles[0]);
+        if (customOut) payload.output_path = customOut;
+
+        if (selectedTool.id === "metadata") {
+          payload.metadata = {
+            title: fieldValues.title || "",
+            author: fieldValues.author || "",
+            subject: fieldValues.subject || "",
+          };
         }
+        const res = await fetch(`${API_BASE}/api/run/${selectedTool.id}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || "Engine execution failed");
+        }
+        lastData = data;
+        if (data.output) batchOutputs.push(data.output);
+        if (settings.autoOpenOutput && data.output) {
+          if (data.output.toLowerCase().endsWith(".pdf")) {
+            openPreview(data.output);
+          } else {
+            openOutput(data.output);
+          }
+        }
+        setHistory((prev) => [
+          {
+            id: Date.now() + Math.random(),
+            toolId: selectedTool.id,
+            toolTitle: selectedTool.title,
+            output: data.output || "",
+            message: data.message,
+            timestamp: new Date().toLocaleString(),
+          },
+          ...prev.slice(0, 99),
+        ]);
       }
-      setHistory((prev) => [
-        {
-          id: Date.now(),
-          toolId: selectedTool.id,
-          toolTitle: selectedTool.title,
-          output: data.output || "",
-          message: data.message,
-          timestamp: new Date().toLocaleString(),
-        },
-        ...prev.slice(0, 99),
-      ]);
+
+      if (isBatch) {
+        setResult({
+          ok: true,
+          output: batchOutputs[0] || "",
+          outputs: batchOutputs,
+          message: `Batch complete: processed ${batchOutputs.length} files`,
+        });
+      } else {
+        setResult(lastData);
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -1312,34 +1332,67 @@ export default function App() {
 
                 {/* Result / Error */}
                 {result && (
-                  <div className="mt-5 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-start justify-between gap-3">
-                    <div className="flex items-start gap-3">
-                      <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
-                      <div className="text-xs">
-                        <p className="font-bold text-emerald-500">{result.message}</p>
-                        {result.output && <p className={`mt-1 break-all ${mutedText}`}>Saved to: {result.output}</p>}
+                  <div className="mt-5 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-3">
+                        <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
+                        <div className="text-xs">
+                          <p className="font-bold text-emerald-500">{result.message}</p>
+                          {result.output && !result.outputs?.length && (
+                            <p className={`mt-1 break-all ${mutedText}`}>Saved to: {result.output}</p>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                    {result.output && (
-                      <div className="flex items-center gap-2 shrink-0">
-                        {result.output.toLowerCase().endsWith(".pdf") && (
+                      {result.output && !result.outputs?.length && (
+                        <div className="flex items-center gap-2 shrink-0">
+                          {result.output.toLowerCase().endsWith(".pdf") && (
+                            <button
+                              onClick={() => openPreview(result.output)}
+                              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border flex items-center gap-1.5 cursor-pointer transition ${
+                                darkMode ? "border-white/15 text-zinc-200 hover:bg-white/10" : "border-zinc-300 text-zinc-800 hover:bg-zinc-100"
+                              }`}
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              Preview
+                            </button>
+                          )}
                           <button
-                            onClick={() => openPreview(result.output)}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border flex items-center gap-1.5 cursor-pointer transition ${
-                              darkMode ? "border-white/15 text-zinc-200 hover:bg-white/10" : "border-zinc-300 text-zinc-800 hover:bg-zinc-100"
-                            }`}
+                            onClick={() => openOutput(result.output)}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition ${accent.bg}`}
                           >
-                            <Eye className="w-3.5 h-3.5" />
-                            Preview
+                            <FolderOpen className="w-3.5 h-3.5" />
+                            Open
                           </button>
-                        )}
-                        <button
-                          onClick={() => openOutput(result.output)}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition ${accent.bg}`}
-                        >
-                          <FolderOpen className="w-3.5 h-3.5" />
-                          Open
-                        </button>
+                        </div>
+                      )}
+                    </div>
+                    {result.outputs && result.outputs.length > 0 && (
+                      <div className="space-y-1.5 pt-2 border-t border-emerald-500/20">
+                        {result.outputs.map((outPath, idx) => (
+                          <div key={`${outPath}-${idx}`} className="flex items-center justify-between gap-2 text-xs">
+                            <span className={`truncate flex-1 ${mutedText}`}>{idx + 1}. {outPath.split(/[/\\]/).pop()}</span>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {outPath.toLowerCase().endsWith(".pdf") && (
+                                <button
+                                  onClick={() => openPreview(outPath)}
+                                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold border flex items-center gap-1 cursor-pointer transition ${
+                                    darkMode ? "border-white/15 text-zinc-200 hover:bg-white/10" : "border-zinc-300 text-zinc-800 hover:bg-zinc-100"
+                                  }`}
+                                >
+                                  <Eye className="w-3 h-3" />
+                                  Preview
+                                </button>
+                              )}
+                              <button
+                                onClick={() => openOutput(outPath)}
+                                className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer transition ${accent.bg}`}
+                              >
+                                <FolderOpen className="w-3 h-3" />
+                                Open
+                              </button>
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     )}
                   </div>
